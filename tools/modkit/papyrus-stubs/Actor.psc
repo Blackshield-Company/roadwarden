@@ -14,6 +14,8 @@ Bool Function IsPlayerTeammate() native
 Function StartCombat(Actor akTarget) native
 Function StopCombat() native
 Function EvaluatePackage() native
+Bool Function HasLOS(ObjectReference akOther) native
+Bool Function PathToReference(ObjectReference aTarget, Float afWalkRunPercent) native
 Function SetRelationshipRank(Actor akOther, Int aiRank) native
 Int Function GetRelationshipRank(Actor akOther) native
 Function SetPlayerTeammate(Bool abTeammate = True, Bool abCanDoFavor = True) native

@@ -93,6 +93,8 @@ internal sealed class Builder
         var merchantM = Traveler("RWD_MerchantM", "Traveling Merchant", "Merchant", WEMerchantMiscMaleCommoner);
         var merchantF = Traveler("RWD_MerchantF", "Traveling Merchant", "Merchant", WEMerchantMiscFemaleCommoner);
         var courier = Traveler("RWD_Courier", "Wounded Courier", "Courier", LvlWERoadCourier);
+        // Walks on after being helped; the controller starts the walk, the latent pathing runs on this script.
+        courier.VirtualMachineAdapter = Vmad.Adapter(Vmad.Script("RWD_CourierScript"));
 
         // --- Lists -----------------------------------------------------------------------------------
         var potions = Add(new FormList(Id("RWD_HealingPotions"), R) { EditorID = "RWD_HealingPotions" });

@@ -29,6 +29,8 @@ Useful: `help "Highwayman" 4`, `help "Deserter" 4`, `help "Traveling Merchant" 4
    - [ ] "A faint cry for help..." A "Wounded Courier" at about a quarter of their health.
    - [ ] The box offers potion, healing spell or leave. Without a potion or spell, a notification shows and the box comes back.
    - [ ] Helping heals the courier and shows the thanks box with gold. About 40% of the time: "The courier's attackers have caught up!" and highwaymen attack.
+   - [ ] After helping (and after any attackers are dead), the courier walks away from you within a few seconds. Turn away or walk on: he fades out once he is out of sight, never while you are looking at him. The log shows `courier moved on out of sight`.
+   - [ ] Choosing Leave: the courier stays where he is and is removed by the normal cleanup.
 5. **Rules**
    - [ ] Nothing happens in towns, cities, settlements, homes or interiors, during combat, or within 2 minutes after a fight (normal mode, `RWD_ForceNext 0`).
    - [ ] With `RWD_Debug 1`, `set RWD_ForceNext to 1` on the College of Winterhold grounds (by the statue), at Whiterun stables and in Raven Rock: no encounter, and the log says `not roadside (location list: ...)` or `(near town: ...)`.

@@ -9,6 +9,8 @@ Function Disable(Bool abFadeOut = False) native
 Function Enable(Bool abFadeIn = False) native
 Bool Function IsDisabled() native
 Float Function GetDistance(ObjectReference akOther) native
+Float Function GetPositionX() native
+Float Function GetPositionY() native
 WorldSpace Function GetWorldSpace() native
 Location Function GetCurrentLocation() native
 Bool Function IsInLocation(Location akLocation) native
