@@ -810,12 +810,16 @@ Function SpeakContext(Actor player, String asWho)
 	If !RWD_ContextLines || RWD_ContextLines.GetValueInt() == 0
 		Return
 	EndIf
+	; Same gate as encounter hints: RWD_Notify 0 silences context lines too.
+	If !RWD_Notify || RWD_Notify.GetValueInt() == 0
+		Return
+	EndIf
 	If WarnAboutHostiles(player, asWho)
 		Return
 	EndIf
 	Message line = ActiveQuestLine()
 	If line
-		line.Show()
+		Notify(line)
 		DebugLog("context: quest line")
 	EndIf
 EndFunction
