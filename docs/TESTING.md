@@ -1,4 +1,4 @@
-# Testing checklist (v0.1.3, early beta)
+# Testing checklist (v0.1.4, early beta)
 
 Automated (every `./build.sh`):
 

@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-03
+
+Still early beta. This release adds context-aware encounter lines, lets the wounded courier move on after he is helped, and ships the lowercase Data-folder fix from main. 0.1.4 itself has not been playtested in game yet.
+
 ### Added
 - Context lines. When a merchant or courier you helped thanks you, or after you pay or scare off a band of deserters, they may add one remark: a warning that points the way to hostiles close by ("Bandits, not far"), or, if nothing hostile is near, a line about your active quest when it is part of the main quest, the Civil War, the Companions or the College of Winterhold. It is a single look at that moment (a few samples of nearby actors, a check of a fixed list of vanilla quests), with no background polling and no vanilla records edited. A fight with the deserters, or the courier's attackers coming back, skips the line. `set RWD_Notify to 0` silences them as well as the encounter hints. New settings: `RWD_ContextLines` (1 on, 0 off) and `RWD_ContextRadius` (4000). 6 new records (2 globals, 4 messages, FormIDs 0x837 to 0x83C); existing FormIDs unchanged. Safe on existing saves: the new script properties are filled from the plugin when the save loads.
 
