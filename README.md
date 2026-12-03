@@ -4,7 +4,7 @@
 
 The roads of Skyrim get a little less empty. Roadwarden is a small Skyrim Special Edition mod that adds four rare, level-scaled road encounters: a highwaymen ambush, a merchant in trouble, deserters demanding a toll, and a wounded courier. All four are script-driven and use no world edits.
 
-**Status: v0.1.3, early beta.** The local build passes Papyrus compile, plugin validation, a byte-exact round trip and the SEQ check. The FOMOD schema check is skipped when xmllint is not installed, and the cross-mod compatibility check (`collisions-ci`) runs in CI, not in the local build. A tester has played the previous version (0.1.2) in game, which led to the fixes in this release. Version 0.1.3 itself has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
+**Status: v0.1.4, early beta.** The local build passes Papyrus compile, plugin validation, a byte-exact round trip and the SEQ check. The FOMOD schema check is skipped when xmllint is not installed, and the cross-mod compatibility check (`collisions-ci`) runs in CI, not in the local build. A tester has played 0.1.2 in game, which led to earlier fixes. Version 0.1.4 itself has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
 
 - Game: Skyrim Special Edition / Anniversary Edition 1.6.x (1.5.97 also works). Runs on Windows, and on Linux through Proton.
 - Requirements: just the base game. No SKSE, SkyUI, DLC or Creation Club content.
@@ -17,7 +17,7 @@ The roads of Skyrim get a little less empty. Roadwarden is a small Skyrim Specia
 2. In Mod Organizer 2 or Vortex, install the zip through its FOMOD installer and enable `Roadwarden.esp`. The Papyrus source files option is only for development; players can skip it.
 3. For a manual install, copy the **contents** of `00 Core/` into Skyrim Special Edition's `Data/` directory, preserving `Scripts/` and `SEQ/`, and enable `Roadwarden.esp` in your plugin list. Do not copy the enclosing `00 Core` folder itself.
 
-This remains an early beta, and 0.1.3 has not yet been playtested in game; see [docs/TESTING.md](docs/TESTING.md) before testing in game.
+This remains an early beta, and 0.1.4 has not yet been playtested in game; see [docs/TESTING.md](docs/TESTING.md) before testing in game.
 
 ## The encounters
 
@@ -27,6 +27,16 @@ This remains an early beta, and 0.1.3 has not yet been playtested in game; see [
 | **Merchant in trouble** | Someone shouts for help behind you. A traveling merchant is being attacked by highwaymen or a wolf pack. | Kill the attackers and go to the merchant for a reward (`(50 + 10 x level) x 1.5` gold). The merchant can't be killed by the attackers, only by you. |
 | **Deserters** | "Hold there, traveler!" A band of Imperial or Stormcloak deserters waits on the road and demands a toll (`50 + 5 x level` gold) when you get close. | **Pay** (they leave), **intimidate** (they leave if your Speech is 50+, otherwise they attack), or **fight**. Attack them first and there is no talk. |
 | **Wounded courier** | A faint cry for help. A courier with an arrow wound sits behind you on the road. | Give a healing potion or use a healing spell you know for a reward (`50 + 10 x level` gold), or leave. 40% of the time the attackers come back after you help. |
+
+### Context lines
+
+When a merchant or courier you helped thanks you, or after you pay or scare off a band of deserters, they may add one remark about what's around you:
+
+- **Hostiles nearby:** if something hostile is close (within `RWD_ContextRadius`, 4000 units by default), they point it out and say which way: "The courier points up the road ahead. 'Bandits, not far. Watch yourself.'" (A deserter uses the same form: "A deserter points off to your right. ...") Bandits are named as bandits; anything else hostile is "trouble" (that can include a predator, or a guard who is hostile to you, for example because you have a bounty). Your followers and the encounter's own actors don't count.
+- **Your active quest:** otherwise, if the quest you have active in the journal is part of the main quest, the Civil War (the early war quests CW00A through CW03), the Companions or the College of Winterhold, they say a line about it.
+- Otherwise they say nothing more.
+
+It's a one-off look at that moment: a few samples of nearby actors and a check of a short list of vanilla quests. Nothing polls in the background, nothing is edited. If the courier's attackers come back, the warning is skipped because they are the news. If the deserters turn hostile (you fight, fail to intimidate, or can't pay), there is no line. `set RWD_ContextLines to 0` turns the lines off. `set RWD_Notify to 0` silences them as well (the same switch as the encounter hints).
 
 How many attackers depends on your level: 2 below level 12, 3 from 12, and 4 from 25 (`RWD_MaxHostiles` sets the cap). The actors come from vanilla leveled templates (bandits, Imperial and Stormcloak soldiers, wolves, the world-encounter merchants and road couriers), so they scale with you the same way vanilla encounters do.
 
@@ -66,7 +76,7 @@ set RWD_RewardBase to 50        ; base reward gold (plus 10 per level)
 set RWD_TollBase to 50          ; base deserter toll (plus 5 per level)
 set RWD_IntimidateSpeech to 50  ; Speech needed to cow the deserters
 set RWD_PursuitPct to 40        ; % chance the courier's attackers come back
-set RWD_Notify to 1             ; 0 hides the "behind you" hints
+set RWD_Notify to 1             ; 0 hides the "behind you" hints and the context lines
 set RWD_SpawnMinDist to 1500    ; distances in units
 set RWD_SpawnMaxDist to 3500
 set RWD_CallMinDist to 700
@@ -77,6 +87,8 @@ set RWD_ExpireHours to 4
 set RWD_TownRadius to 2500     ; no encounters this close to the walled cities' and the College's map markers (0 = off)
 set RWD_ForceNext to 1          ; debug: 1 ambush, 2 merchant, 3 deserters, 4 courier on the next tick
 set RWD_Debug to 1              ; debug: log every check and the reason it was skipped (Papyrus log, RWD_)
+set RWD_ContextLines to 1       ; 1: a merchant or courier you helped, or deserters you paid or scared off, may warn about nearby hostiles or remark on your active quest; 0: off
+set RWD_ContextRadius to 4000   ; how far that warning looks for hostiles (units; 0 = no warning, quest lines only)
 ```
 
 `RWD_EncounterCount` counts the encounters you've had.
@@ -89,6 +101,7 @@ set RWD_Debug to 1              ; debug: log every check and the reason it was s
 - No voiced lines. The encounter text comes up as notifications and message boxes, so a box can open in the middle of exploring when you walk up to a courier or the deserters.
 - The courier's "wound" is 75% of their health taken away, with no injured animation.
 - Highwaymen use the vanilla bandit leveled lists, so they look and fight like bandits.
+- The nearby-hostiles warning samples a few random actors around you once (base-game Papyrus has no "find every hostile" call), so it can miss an enemy that is there. It never invents one. Anything hostile that is not in the bandit faction is called "trouble", including predators and guards who have turned on you (for example because you have a bounty). The quest lines only know the main quest, the Civil War (CW00A through CW03), the Companions and the College; later Civil War quests and other active quests get no line.
 
 ## Building
 

@@ -13,6 +13,27 @@ internal static class Vanilla
 
     public static readonly FormKey PlayerRef = K(0x000014);
     public static readonly FormKey MQ101 = K(0x03372B);
+    public static readonly FormKey BanditFaction = K(0x01BCC0);
+
+    // Context lines: quest lines a merchant or courier can remark on while one of these is the active quest.
+    public static readonly FormKey[] ContextQuestsDragons =
+    {
+        K(0x04E50D), K(0x0D0800), K(0x02610C), K(0x0242BA), K(0x032926), // MQ102-MQ106
+        K(0x035D5F), K(0x036191), K(0x036192), K(0x02D515), K(0x02D516), K(0x036193), // MQ201-MQ206
+        K(0x044C56), K(0x045923), K(0x046EF0), K(0x046EF1), K(0x046EF2), // MQ301-MQ305
+    };
+    public static readonly FormKey[] ContextQuestsWar =
+    {
+        K(0x0D3C5F), K(0x0E1B5A), K(0x0D517A), K(0x0E2D29), K(0x02D75C), K(0x02610B), K(0x0D661C), // CW00A, CW00B, CW01A, CW01B, CW02A, CW02B, CW03
+    };
+    public static readonly FormKey[] ContextQuestsCompanions =
+    {
+        K(0x04B2D9), K(0x06E803), K(0x06E804), K(0x01CEF4), K(0x01CEF5), K(0x06E805), K(0x01CEF6), // C00-C06
+    };
+    public static readonly FormKey[] ContextQuestsCollege =
+    {
+        K(0x01F251), K(0x01F252), K(0x01F253), K(0x01F254), K(0x01F255), K(0x01F257), K(0x01F258), // MG01-MG05, MG07, MG08
+    };
     public static readonly FormKey XMarker = K(0x00003B);
     public static readonly FormKey Gold001 = K(0x00000F);
 

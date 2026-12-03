@@ -41,6 +41,7 @@ internal sealed class Builder
             ("RWD_MaxHostiles", 4), ("RWD_LevelMod", 1), ("RWD_RewardBase", 50), ("RWD_TollBase", 50),
             ("RWD_IntimidateSpeech", 50), ("RWD_PursuitPct", 40), ("RWD_Notify", 1), ("RWD_ForceNext", 0), ("RWD_EncounterCount", 0), ("RWD_Debug", 0),
             ("RWD_TownRadius", 2500),
+            ("RWD_ContextLines", 1), ("RWD_ContextRadius", 4000),
         };
         var globals = settings.Select(s => (s.Name, Key: Global(s.Name, s.Value))).ToList();
 
@@ -123,6 +124,10 @@ internal sealed class Builder
             ("RWD_MsgNoSpell", Notice("RWD_MsgNoSpell", Texts.NoSpell)),
             ("RWD_MsgCourierThanks", Msg("RWD_MsgCourierThanks", Texts.CourierThanks, Btn("Ok"))),
             ("RWD_MsgPursuers", Notice("RWD_MsgPursuers", Texts.Pursuers)),
+            ("RWD_MsgContextDragons", Notice("RWD_MsgContextDragons", Texts.ContextDragons)),
+            ("RWD_MsgContextWar", Notice("RWD_MsgContextWar", Texts.ContextWar)),
+            ("RWD_MsgContextCompanions", Notice("RWD_MsgContextCompanions", Texts.ContextCompanions)),
+            ("RWD_MsgContextCollege", Notice("RWD_MsgContextCollege", Texts.ContextCollege)),
         };
 
         // --- Controller quest --------------------------------------------------------------------------
@@ -159,6 +164,12 @@ internal sealed class Builder
         props.Add(Vmad.Obj("RWD_AvoidLocations", avoid.FormKey));
         props.Add(Vmad.ObjList("TownMarkers", TownMarkers));
         props.Add(Vmad.Obj("MQ101", MQ101));
+        // Context lines: read-only references to vanilla records (no overrides).
+        props.Add(Vmad.Obj("BanditFaction", BanditFaction));
+        props.Add(Vmad.ObjList("ContextQuestsDragons", ContextQuestsDragons));
+        props.Add(Vmad.ObjList("ContextQuestsWar", ContextQuestsWar));
+        props.Add(Vmad.ObjList("ContextQuestsCompanions", ContextQuestsCompanions));
+        props.Add(Vmad.ObjList("ContextQuestsCollege", ContextQuestsCollege));
         props.AddRange(msgs.Select(m => Vmad.Obj(m.Item1, m.Item2)));
 
         quest.VirtualMachineAdapter = Vmad.QuestAdapter(Vmad.Script("RWD_RoadScript", props.ToArray()))

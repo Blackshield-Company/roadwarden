@@ -4,6 +4,7 @@ Function CompleteQuest() native
 Function FailAllObjectives() native
 Int Function GetStage() native
 Bool Function GetStageDone(Int aiStage) native
+Bool Function IsActive() native
 Bool Function IsCompleted() native
 Bool Function IsObjectiveCompleted(Int aiObjective) native
 Bool Function IsObjectiveDisplayed(Int aiObjective) native

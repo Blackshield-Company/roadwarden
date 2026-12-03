@@ -27,6 +27,7 @@ The build tooling for the Blackshield mod series, written to be reused by every 
 
 ## Changelog
 
+- **Roadwarden (context lines):** stubs `Game.FindRandomActorFromRef` (a vanilla global, declared native here; the call site is the same), `Quest.IsActive`, `ObjectReference.GetHeadingAngle`.
 - **Roadwarden (courier fix):** stubs `Actor.HasLOS`/`PathToReference`, `ObjectReference.GetPositionX`/`GetPositionY`. An NPC script gets its VMAD from `Vmad.Adapter`.
 - **Roadwarden 0.1.2:** stub `Game.GetFormFromFile` (vanilla, not SKSE) to reach Dawnguard/Dragonborn records without making them masters.
 - **Roadwarden (mod 9):** stubs `Actor.GetActorValue`/`DamageActorValue`/`RestoreActorValue`/`GetSitState`/`GetCombatTarget`/`IsHostileToActor`, `ObjectReference.GetParentCell`, `Cell.IsAttached`, `FormList.GetSize`/`GetAt`. (Papyrus names are case-insensitive: a variable `crumbs` and a property `CRUMBS` clash, and `parent` is a reserved word.)

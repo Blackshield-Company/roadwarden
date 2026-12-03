@@ -1,6 +1,6 @@
-# Design notes (v0.1, early beta)
+# Design notes (v0.1.4, early beta)
 
-## Records (55, FormIDs 0x800-0x836, ESL-flagged, Skyrim.esm only, no overrides)
+## Records (61, FormIDs 0x800-0x83C, ESL-flagged, Skyrim.esm only, no overrides)
 
 | EditorID | Type | Purpose |
 |---|---|---|
@@ -13,8 +13,8 @@
 | `RWD_HealingPotions` | FLST | `RestoreHealth01`-`06`. |
 | `RWD_HealingSpells` | FLST | Healing, Fast Healing, Close Wounds, Grand Healing, Healing Hands, Heal Other. |
 | `RWD_AvoidLocations` | FLST | Populated Skyrim.esm locations not reliably tagged City/Town/Settlement/Dwelling (College of Winterhold, towns, stables, the Orc strongholds and their mines, Bilegulch Mine, ...); every location under them counts too. The Dawnguard/Dragonborn ones are looked up by FormID at runtime. |
-| `RWD_Msg*` | MESG (15) | Hints (notifications) and choice boxes. |
-| `RWD_*` settings | GLOB (28) | See the README. |
+| `RWD_Msg*` | MESG (19) | Hints (notifications) and choice boxes. `RWD_MsgContext*` (4) are the active-quest lines. |
+| `RWD_*` settings | GLOB (30) | See the README. |
 
 Wolves are the vanilla `LvlWolf`. The markers are the vanilla `XMarker` static, placed by script.
 
@@ -40,6 +40,15 @@ Vanilla world encounters use Story Manager nodes and hand-placed encounter marke
 ## Contract Hunter
 
 `CHT_HunterScript.TrySendAvengers` refuses while the player is in combat or in a safe location, and it ticks hourly. The avengers can't be read from outside without a master dependency, so Roadwarden doesn't depend on Contract Hunter. It uses the quiet period after any combat instead. See the README for the remaining overlap case.
+
+## Context lines
+
+`SpeakContext` runs once, right after the merchant's or courier's thanks box, or after you pay or scare off a band of deserters (`SendAway`, then the paid or cowed notice), and shows at most one line:
+
+1. `WarnAboutHostiles`: up to six `Game.FindRandomActorFromRef(player, RWD_ContextRadius)` samples. The first living, enabled actor that is hostile to the player (`IsHostileToActor`), not a teammate and not one of the encounter's own actors wins. `BanditFaction` decides "Bandits" or "Trouble"; `GetHeadingAngle` gives the direction (ahead, right, left, behind). Sampling is the cheapest base-game way to look around without SKSE or a scan quest; it can miss an enemy but cannot report one that isn't there.
+2. `ActiveQuestLine`: `Quest.IsActive()` over four fixed arrays of Skyrim.esm quests (MQ102-MQ305, CW00A-CW03 only, C00-C06, and MG01-MG05 plus MG07 and MG08). The first group with an active quest picks its message. Later Civil War quests are not in the list, and MG06 is not in the College list.
+
+The courier skips the warning when his attackers come back (the pursuit notice already covers it). Deserters skip it if the encounter turns into a fight (you choose fight, fail to intimidate, can't pay, or attack first). `SendAway` clears the deserters from `hostiles[]` before the sample, so they are not reported as nearby trouble. `SpeakContext` also returns when `RWD_Notify` is 0, and the quest line goes through `Notify()`, so the same switch that hides encounter hints silences context lines (the hostile warning is a `Debug.Notification`, not a message record). Anything hostile and not in `BanditFaction` is named "Trouble", which can include a predator or a bounty-hostile guard. Everything is guarded for None, so an old save whose script has not yet seen the new properties, or a load order where one of those quests was removed, just shows nothing. No polling: the encounter ticks are unchanged. No new records for the deserter hook: it reuses `SpeakContext` and the existing messages.
 
 ## Save safety
 

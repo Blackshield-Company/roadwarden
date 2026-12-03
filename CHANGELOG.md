@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-03
+
+Still early beta. This release adds context-aware encounter lines, lets the wounded courier move on after he is helped, and ships the lowercase Data-folder fix from main. 0.1.4 itself has not been playtested in game yet.
+
+### Added
+- Context lines. When a merchant or courier you helped thanks you, or after you pay or scare off a band of deserters, they may add one remark: a warning that points the way to hostiles close by ("Bandits, not far"), or, if nothing hostile is near, a line about your active quest when it is part of the main quest, the Civil War, the Companions or the College of Winterhold. It is a single look at that moment (a few samples of nearby actors, a check of a fixed list of vanilla quests), with no background polling and no vanilla records edited. A fight with the deserters, or the courier's attackers coming back, skips the line. `set RWD_Notify to 0` silences them as well as the encounter hints. New settings: `RWD_ContextLines` (1 on, 0 off) and `RWD_ContextRadius` (4000). 6 new records (2 globals, 4 messages, FormIDs 0x837 to 0x83C); existing FormIDs unchanged. Safe on existing saves: the new script properties are filled from the plugin when the save loads.
+
 ### Fixed
 - After you heal the wounded courier (potion or healing spell), he now moves on instead of standing where he was until you walked far enough away for the cleanup. Once the encounter is over, including after any attackers who come back are dead, he walks off away from you and fades out once he is out of your sight. He never disappears while you are looking at him; if he stays in view, the usual cleanup still removes him. The walk runs on a small new script on the courier (`RWD_CourierScript`), so the encounter controller never waits on it. Leaving the courier unhelped works as before. No new records and no FormIDs changed.
 - The FOMOD now installs its Data folders in lowercase (`scripts/`, `seq/`, `sound/`, `sound/voice/`). The game opens them by their lowercase names. On Linux (Proton), a Data folder that also holds a capitalised copy of one of them from another mod is read only from the exact-case folder, so the compiled scripts, the SEQ file or the voice files could go unread. Nothing changes on Windows, where folder case does not matter. No FormIDs changed.
