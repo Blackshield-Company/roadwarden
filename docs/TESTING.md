@@ -35,6 +35,7 @@ Useful: `help "Highwayman" 4`, `help "Deserter" 4`, `help "Traveling Merchant" 4
    - [ ] With nothing hostile near and Before the Storm (MQ102) set active in the journal: the dragons line shows. Set a Companions or College quest active instead: that line shows. With a quest outside those lists active: no line.
    - [ ] When the courier's attackers come back (`set RWD_PursuitPct to 100`), only the pursuit notice shows, no extra warning.
    - [ ] Merchant: after the reward box, the same warning or quest line can follow.
+   - [ ] Deserters, after you pay or intimidate them (Speech 50+): the same warning or quest line can follow ("A deserter points..."). If they turn hostile (fight, failed intimidate, not enough gold, or you attack first), there is no line.
    - [ ] `set RWD_ContextLines to 0`: no context lines. `set RWD_ContextRadius to 0`: quest lines only.
    - [ ] Load a 0.1.3 save made in the middle of a courier encounter: no Papyrus errors, the line (or nothing) shows after thanks.
 5. **Rules**

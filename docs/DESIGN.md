@@ -43,12 +43,12 @@ Vanilla world encounters use Story Manager nodes and hand-placed encounter marke
 
 ## Context lines
 
-`SpeakContext` runs once, right after the merchant's or courier's thanks box, and shows at most one line:
+`SpeakContext` runs once, right after the merchant's or courier's thanks box, or after you pay or scare off a band of deserters (`SendAway`, then the paid or cowed notice), and shows at most one line:
 
 1. `WarnAboutHostiles`: up to six `Game.FindRandomActorFromRef(player, RWD_ContextRadius)` samples. The first living, enabled actor that is hostile to the player (`IsHostileToActor`), not a teammate and not one of the encounter's own actors wins. `BanditFaction` decides "Bandits" or "Trouble"; `GetHeadingAngle` gives the direction (ahead, right, left, behind). Sampling is the cheapest base-game way to look around without SKSE or a scan quest; it can miss an enemy but cannot report one that isn't there.
 2. `ActiveQuestLine`: `Quest.IsActive()` over four fixed arrays of Skyrim.esm quests (MQ102-MQ305, CW00A-CW03, C00-C06, MG01-MG08). The first group with an active quest picks its message.
 
-The courier skips the warning when his attackers come back (the pursuit notice already covers it). Everything is guarded for None, so an old save whose script has not yet seen the new properties, or a load order where one of those quests was removed, just shows nothing. No polling: the encounter ticks are unchanged.
+The courier skips the warning when his attackers come back (the pursuit notice already covers it). Deserters skip it if the encounter turns into a fight (you choose fight, fail to intimidate, can't pay, or attack first). `SendAway` clears the deserters from `hostiles[]` before the sample, so they are not reported as nearby trouble. Everything is guarded for None, so an old save whose script has not yet seen the new properties, or a load order where one of those quests was removed, just shows nothing. No polling: the encounter ticks are unchanged. No new records for the deserter hook: it reuses `SpeakContext` and the existing messages.
 
 ## Save safety
 

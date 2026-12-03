@@ -8,8 +8,9 @@ is reachable ground, it is behind the player and out of the way, and it is
 never inside a city, town, home, camp or dungeon.
 
 Encounters: 1 ambush, 2 merchant in trouble, 3 deserters, 4 wounded courier.
-A merchant or courier you helped may add one context line (hostiles nearby, or
-your active quest). It is read once at that moment; see SpeakContext.
+A merchant or courier you helped, or a band of deserters you paid or scared
+off, may add one context line (hostiles nearby, or your active quest). It is
+read once at that moment; see SpeakContext.
 Everything is tuned with RWD_* globals. Set RWD_ForceNext to 1-4 to trigger
 one on the next tick (it still waits for a valid spot outside combat).}
 
@@ -688,6 +689,7 @@ Function TickDeserters(Actor player)
 			player.RemoveItem(Gold001, toll)
 			SendAway()
 			RWD_MsgDesertersPaid.Show()
+			SpeakContext(player, "A deserter")
 		Else
 			RWD_MsgNoGold.Show()
 			TurnHostile(player)
@@ -696,6 +698,7 @@ Function TickDeserters(Actor player)
 		If player.GetActorValue("Speechcraft") >= RWD_IntimidateSpeech.GetValue()
 			SendAway()
 			RWD_MsgDesertersCowed.Show()
+			SpeakContext(player, "A deserter")
 		Else
 			RWD_MsgDesertersBluff.Show()
 			TurnHostile(player)
@@ -797,10 +800,12 @@ EndFunction
 ; Context lines (after 0.1.3)
 ; ---------------------------------------------------------------------------
 
-; One remark from the NPC you just helped, at most: a warning if something hostile
-; is close, otherwise a line about the quest you have active, otherwise nothing.
-; Everything here runs once, at the moment of thanks. A missing property (an old
-; save before the plugin filled it, or a record another mod removed) just skips.
+; One remark from the NPC you just dealt with, at most: a warning if something
+; hostile is close, otherwise a line about the quest you have active, otherwise
+; nothing. It runs once, at the moment of thanks (merchant, courier) or after
+; you pay or scare off a band of deserters. A fight skips it. A missing property
+; (an old save before the plugin filled it, or a record another mod removed)
+; just skips.
 Function SpeakContext(Actor player, String asWho)
 	If !RWD_ContextLines || RWD_ContextLines.GetValueInt() == 0
 		Return
