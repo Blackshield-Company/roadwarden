@@ -28,6 +28,16 @@ This remains an early beta, and 0.1.3 has not yet been playtested in game; see [
 | **Deserters** | "Hold there, traveler!" A band of Imperial or Stormcloak deserters waits on the road and demands a toll (`50 + 5 x level` gold) when you get close. | **Pay** (they leave), **intimidate** (they leave if your Speech is 50+, otherwise they attack), or **fight**. Attack them first and there is no talk. |
 | **Wounded courier** | A faint cry for help. A courier with an arrow wound sits behind you on the road. | Give a healing potion or use a healing spell you know for a reward (`50 + 10 x level` gold), or leave. 40% of the time the attackers come back after you help. |
 
+### Context lines
+
+When a merchant or courier you helped thanks you, they may add one remark about what's around you:
+
+- **Hostiles nearby:** if something hostile is close (within `RWD_ContextRadius`, 4000 units by default), they point it out and say which way: "The courier points up the road ahead. 'Bandits, not far. Watch yourself.'" Bandits are named as bandits; anything else hostile is "trouble". Your followers and the encounter's own attackers don't count.
+- **Your active quest:** otherwise, if the quest you have active in the journal is part of the main quest, the Civil War, the Companions or the College of Winterhold, they say a line about it.
+- Otherwise they say nothing more.
+
+It's a one-off look at the moment of thanks: a few samples of nearby actors and a check of a short list of vanilla quests. Nothing polls in the background, nothing is edited, and if the courier's attackers come back, the warning is skipped because they are the news. `set RWD_ContextLines to 0` turns it off.
+
 How many attackers depends on your level: 2 below level 12, 3 from 12, and 4 from 25 (`RWD_MaxHostiles` sets the cap). The actors come from vanilla leveled templates (bandits, Imperial and Stormcloak soldiers, wolves, the world-encounter merchants and road couriers), so they scale with you the same way vanilla encounters do.
 
 ## When and where
@@ -77,6 +87,8 @@ set RWD_ExpireHours to 4
 set RWD_TownRadius to 2500     ; no encounters this close to the walled cities' and the College's map markers (0 = off)
 set RWD_ForceNext to 1          ; debug: 1 ambush, 2 merchant, 3 deserters, 4 courier on the next tick
 set RWD_Debug to 1              ; debug: log every check and the reason it was skipped (Papyrus log, RWD_)
+set RWD_ContextLines to 1       ; 1: a merchant or courier you helped may warn about nearby hostiles or remark on your active quest; 0: off
+set RWD_ContextRadius to 4000   ; how far that warning looks for hostiles (units; 0 = no warning, quest lines only)
 ```
 
 `RWD_EncounterCount` counts the encounters you've had.
@@ -89,6 +101,7 @@ set RWD_Debug to 1              ; debug: log every check and the reason it was s
 - No voiced lines. The encounter text comes up as notifications and message boxes, so a box can open in the middle of exploring when you walk up to a courier or the deserters.
 - The courier's "wound" is 75% of their health taken away, with no injured animation.
 - Highwaymen use the vanilla bandit leveled lists, so they look and fight like bandits.
+- The nearby-hostiles warning samples a few random actors around you once (base-game Papyrus has no "find every hostile" call), so it can miss an enemy that is there. It never invents one. The quest lines only know the main quest, the Civil War, the Companions and the College; other active quests get no line.
 
 ## Building
 

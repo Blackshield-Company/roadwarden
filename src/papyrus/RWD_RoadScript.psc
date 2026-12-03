@@ -8,6 +8,8 @@ is reachable ground, it is behind the player and out of the way, and it is
 never inside a city, town, home, camp or dungeon.
 
 Encounters: 1 ambush, 2 merchant in trouble, 3 deserters, 4 wounded courier.
+A merchant or courier you helped may add one context line (hostiles nearby, or
+your active quest). It is read once at that moment; see SpeakContext.
 Everything is tuned with RWD_* globals. Set RWD_ForceNext to 1-4 to trigger
 one on the next tick (it still waits for a valid spot outside combat).}
 
@@ -69,6 +71,23 @@ ObjectReference[] Property TownMarkers Auto
 {Map markers just outside the walled cities and the College. Nothing within RWD_TownRadius of them.}
 Quest Property MQ101 Auto
 
+; Context lines (after 0.1.3). Read once when a merchant or courier thanks you; nothing polls.
+GlobalVariable Property RWD_ContextLines Auto
+{1: a merchant or courier you helped may warn you about hostiles nearby or remark on your active quest. 0: off.}
+GlobalVariable Property RWD_ContextRadius Auto
+{How far (units) around you the warning looks for hostiles. A handful of samples, once, at the moment of thanks.}
+Faction Property BanditFaction Auto
+Quest[] Property ContextQuestsDragons Auto
+{Main quest, Helgen excluded.}
+Quest[] Property ContextQuestsWar Auto
+{Civil War quests.}
+Quest[] Property ContextQuestsCompanions Auto
+Quest[] Property ContextQuestsCollege Auto
+Message Property RWD_MsgContextDragons Auto
+Message Property RWD_MsgContextWar Auto
+Message Property RWD_MsgContextCompanions Auto
+Message Property RWD_MsgContextCollege Auto
+
 Message Property RWD_MsgAmbush Auto
 Message Property RWD_MsgMerchantHeard Auto
 Message Property RWD_MsgMerchantThanks Auto
@@ -106,6 +125,7 @@ Float Property ACTIVE_TICK = 2.0 AutoReadOnly
 Float Property COURIER_WALK_DIST = 2500.0 AutoReadOnly
 Float Property COURIER_FADE_MIN_DIST = 512.0 AutoReadOnly
 Float Property COURIER_FADE_DELAY = 5.0 AutoReadOnly
+Int Property CONTEXT_SAMPLES = 6 AutoReadOnly
 
 ObjectReference[] crumbs
 Int crumbNext = 0
@@ -637,6 +657,7 @@ Function TickMerchant(Actor player)
 		player.AddItem(Gold001, gold, True)
 		RWD_MsgMerchantThanks.Show(gold as Float)
 		encStage = STAGE_DONE
+		SpeakContext(player, "The merchant")
 	EndIf
 EndFunction
 
@@ -767,7 +788,114 @@ Function CourierHelped(Actor player)
 		SpawnHighwaymen(spot, HostileCount(player), player)
 		Notify(RWD_MsgPursuers)
 		encStage = STAGE_FIGHT
+		Return ; the pursuers are the news; no extra line on top of them
 	EndIf
+	SpeakContext(player, "The courier")
+EndFunction
+
+; ---------------------------------------------------------------------------
+; Context lines (after 0.1.3)
+; ---------------------------------------------------------------------------
+
+; One remark from the NPC you just helped, at most: a warning if something hostile
+; is close, otherwise a line about the quest you have active, otherwise nothing.
+; Everything here runs once, at the moment of thanks. A missing property (an old
+; save before the plugin filled it, or a record another mod removed) just skips.
+Function SpeakContext(Actor player, String asWho)
+	If !RWD_ContextLines || RWD_ContextLines.GetValueInt() == 0
+		Return
+	EndIf
+	If WarnAboutHostiles(player, asWho)
+		Return
+	EndIf
+	Message line = ActiveQuestLine()
+	If line
+		line.Show()
+		DebugLog("context: quest line")
+	EndIf
+EndFunction
+
+; A few random actors around the player, sampled once. Only a living, enabled,
+; hostile actor that is not one of ours and not a follower counts.
+Bool Function WarnAboutHostiles(Actor player, String asWho)
+	Float radius = 4000.0
+	If RWD_ContextRadius
+		radius = RWD_ContextRadius.GetValue()
+	EndIf
+	If radius <= 0.0
+		Return False
+	EndIf
+	Actor found = None
+	Int i = 0
+	While i < CONTEXT_SAMPLES && !found
+		Actor a = Game.FindRandomActorFromRef(player, radius)
+		If a && a != player && a != victim && !IsOurs(a) && !a.IsDead() && !a.IsDisabled() && !a.IsPlayerTeammate() && a.IsHostileToActor(player)
+			found = a
+		EndIf
+		i += 1
+	EndWhile
+	If !found
+		Return False
+	EndIf
+	String what = "Trouble"
+	If BanditFaction && found.IsInFaction(BanditFaction)
+		what = "Bandits"
+	EndIf
+	Debug.Notification(asWho + " points " + DirectionWord(player, found) + ". '" + what + ", not far. Watch yourself.'")
+	DebugLog("context: warned about " + found + " at " + (found.GetDistance(player) as Int) + " units")
+	Return True
+EndFunction
+
+Bool Function IsOurs(Actor akActor)
+	Int i = 0
+	While i < MAX_ACTORS
+		If hostiles[i] == akActor
+			Return True
+		EndIf
+		i += 1
+	EndWhile
+	Return False
+EndFunction
+
+; GetHeadingAngle: 0 is straight ahead of the player, positive is clockwise (to the right).
+String Function DirectionWord(Actor player, ObjectReference akOther)
+	Float a = player.GetHeadingAngle(akOther)
+	If a >= -45.0 && a <= 45.0
+		Return "up the road ahead"
+	ElseIf a > 45.0 && a <= 135.0
+		Return "off to your right"
+	ElseIf a < -45.0 && a >= -135.0
+		Return "off to your left"
+	EndIf
+	Return "back the way you came"
+EndFunction
+
+Message Function ActiveQuestLine()
+	If AnyActive(ContextQuestsDragons)
+		Return RWD_MsgContextDragons
+	ElseIf AnyActive(ContextQuestsWar)
+		Return RWD_MsgContextWar
+	ElseIf AnyActive(ContextQuestsCompanions)
+		Return RWD_MsgContextCompanions
+	ElseIf AnyActive(ContextQuestsCollege)
+		Return RWD_MsgContextCollege
+	EndIf
+	Return None
+EndFunction
+
+; Quest.IsActive: the quest is the one set active (tracked) in the journal.
+Bool Function AnyActive(Quest[] akQuests)
+	If !akQuests
+		Return False
+	EndIf
+	Int i = 0
+	While i < akQuests.Length
+		If akQuests[i] && akQuests[i].IsActive()
+			Return True
+		EndIf
+		i += 1
+	EndWhile
+	Return False
 EndFunction
 
 ; A courier the player helped walks on once the encounter is over (after any pursuers are

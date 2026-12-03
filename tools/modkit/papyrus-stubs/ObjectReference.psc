@@ -9,6 +9,7 @@ Function Disable(Bool abFadeOut = False) native
 Function Enable(Bool abFadeIn = False) native
 Bool Function IsDisabled() native
 Float Function GetDistance(ObjectReference akOther) native
+Float Function GetHeadingAngle(ObjectReference akOther) native
 Float Function GetPositionX() native
 Float Function GetPositionY() native
 WorldSpace Function GetWorldSpace() native

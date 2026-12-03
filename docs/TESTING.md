@@ -31,6 +31,12 @@ Useful: `help "Highwayman" 4`, `help "Deserter" 4`, `help "Traveling Merchant" 4
    - [ ] Helping heals the courier and shows the thanks box with gold. About 40% of the time: "The courier's attackers have caught up!" and highwaymen attack.
    - [ ] After helping (and after any attackers are dead), the courier walks away from you within a few seconds. Turn away or walk on: he fades out once he is out of sight, never while you are looking at him. The log shows `courier moved on out of sight`.
    - [ ] Choosing Leave: the courier stays where he is and is removed by the normal cleanup.
+   - [ ] **Context lines.** With bandits from a nearby camp in range (or spawn one: `player.placeatme 3DECD` about 30 m away, out of combat), help the courier: after his thanks, a notification says he points a direction and "Bandits, not far". Check the direction against where the bandit is.
+   - [ ] With nothing hostile near and Before the Storm (MQ102) set active in the journal: the dragons line shows. Set a Companions or College quest active instead: that line shows. With a quest outside those lists active: no line.
+   - [ ] When the courier's attackers come back (`set RWD_PursuitPct to 100`), only the pursuit notice shows, no extra warning.
+   - [ ] Merchant: after the reward box, the same warning or quest line can follow.
+   - [ ] `set RWD_ContextLines to 0`: no context lines. `set RWD_ContextRadius to 0`: quest lines only.
+   - [ ] Load a 0.1.3 save made in the middle of a courier encounter: no Papyrus errors, the line (or nothing) shows after thanks.
 5. **Rules**
    - [ ] Nothing happens in towns, cities, settlements, homes or interiors, during combat, or within 2 minutes after a fight (normal mode, `RWD_ForceNext 0`).
    - [ ] With `RWD_Debug 1`, `set RWD_ForceNext to 1` on the College of Winterhold grounds (by the statue), at Whiterun stables and in Raven Rock: no encounter, and the log says `not roadside (location list: ...)` or `(near town: ...)`.
