@@ -85,7 +85,7 @@ set RWD_Debug to 1              ; debug: log every check and the reason it was s
 
 - Encounters only appear **behind** you. Without the Creation Kit's navmesh tools, the mod can't safely pick unexplored ground ahead of you, so it uses ground you have already walked. If you stand still or move in circles, nothing spawns because there is no marker far enough away.
 - The markers follow wherever you walk, roads or not, so a "road" encounter can turn up in the wilderness you just crossed.
-- Deserters, merchants and couriers have no AI packages: they stand where they spawned. The merchant runs from the fight (cowardly).
+- Deserters, merchants and couriers have no AI packages: they stand where they spawned. The merchant runs from the fight (cowardly). A courier you helped walks off on his own and fades out once he is out of sight.
 - No voiced lines. The encounter text comes up as notifications and message boxes, so a box can open in the middle of exploring when you walk up to a courier or the deserters.
 - The courier's "wound" is 75% of their health taken away, with no injured animation.
 - Highwaymen use the vanilla bandit leveled lists, so they look and fight like bandits.

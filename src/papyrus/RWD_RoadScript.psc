@@ -103,6 +103,9 @@ Int Property MAX_ACTORS = 6 AutoReadOnly
 Float Property CRUMB_SPACING = 400.0 AutoReadOnly
 Float Property IDLE_TICK = 5.0 AutoReadOnly
 Float Property ACTIVE_TICK = 2.0 AutoReadOnly
+Float Property COURIER_WALK_DIST = 2500.0 AutoReadOnly
+Float Property COURIER_FADE_MIN_DIST = 512.0 AutoReadOnly
+Float Property COURIER_FADE_DELAY = 5.0 AutoReadOnly
 
 ObjectReference[] crumbs
 Int crumbNext = 0
@@ -120,6 +123,10 @@ Location[] dlcAvoid ; RWD_AvoidLocations for Dawnguard/Dragonborn, looked up at 
 Location lastHere
 String lastHereWhy = ""
 Bool hereChecked = False
+Bool courierHelped = False ; the player healed the courier, so he moves on when it's over
+Bool courierWalking = False
+Float courierLeftAt = 0.0
+ObjectReference walkTarget ; where a helped courier walks to (an XMarker placed by script)
 
 Event OnInit()
 	crumbs = new ObjectReference[8]
@@ -528,6 +535,8 @@ Function StartEncounter(Int aiKind, ObjectReference akSpot, Actor player)
 	anchor = akSpot
 	encType = aiKind
 	encStage = STAGE_OPEN
+	courierHelped = False
+	courierWalking = False
 	encStart = Utility.GetCurrentGameTime()
 	nextAllowed = encStart + RWD_CooldownHours.GetValue() / 24.0
 	RWD_EncounterCount.SetValue(RWD_EncounterCount.GetValue() + 1.0)
@@ -597,6 +606,9 @@ Function Tick(Actor player)
 		Return
 	EndIf
 	If encStage == STAGE_DONE
+		If encType == ENC_COURIER && courierHelped
+			TickCourierLeaving(player)
+		EndIf
 		Return
 	EndIf
 	If encType == ENC_AMBUSH
@@ -745,6 +757,7 @@ Function CourierHelped(Actor player)
 	Int gold = RewardGold(player, 1.0)
 	player.AddItem(Gold001, gold, True)
 	RWD_MsgCourierThanks.Show(gold as Float)
+	courierHelped = True
 	encStage = STAGE_DONE
 	If Utility.RandomInt(1, 100) <= RWD_PursuitPct.GetValueInt()
 		ObjectReference spot = PickSpot(player, RWD_SpawnMinDist.GetValue(), RWD_SpawnMaxDist.GetValue())
@@ -754,6 +767,79 @@ Function CourierHelped(Actor player)
 		SpawnHighwaymen(spot, HostileCount(player), player)
 		Notify(RWD_MsgPursuers)
 		encStage = STAGE_FIGHT
+	EndIf
+EndFunction
+
+; A courier the player helped walks on once the encounter is over (after any pursuers are
+; dead) and fades out once he is out of the player's sight. Never in front of the player:
+; if he stays in view, the normal cleanup (RWD_CleanupDist, RWD_ExpireHours) still applies.
+Function TickCourierLeaving(Actor player)
+	If !victim || victim.IsDead() || player.IsInCombat()
+		Return
+	EndIf
+	Float now = Utility.GetCurrentRealTime()
+	If !courierWalking
+		courierWalking = True
+		courierLeftAt = now
+		SendCourierOff(player)
+		Return
+	EndIf
+	If now < courierLeftAt
+		courierLeftAt = now ; the real-time clock restarted with a loaded save
+	EndIf
+	If now - courierLeftAt < COURIER_FADE_DELAY || victim.GetDistance(player) < COURIER_FADE_MIN_DIST || player.HasLOS(victim)
+		Return
+	EndIf
+	Debug.Trace("[Roadwarden] RWD_ courier moved on out of sight")
+	victim.Disable(True)
+	victim.Delete()
+	victim = None
+	DeleteWalkTarget()
+EndFunction
+
+; Walk target: copied from a marker on the far side of the courier (ground the player
+; walked through), otherwise a point COURIER_WALK_DIST further along the line from the
+; player through the courier. The walk runs on the courier's own script (RWD_CourierScript).
+Function SendCourierOff(Actor player)
+	DeleteWalkTarget()
+	walkTarget = victim.PlaceAtMe(XMarker)
+	If !walkTarget
+		Return
+	EndIf
+	Float courierDist = victim.GetDistance(player)
+	ObjectReference best = None
+	Float bestDist = 0.0
+	Int i = 0
+	While i < CRUMB_COUNT
+		ObjectReference c = crumbs[i]
+		If c && c.GetWorldSpace() == player.GetWorldSpace()
+			Float d = c.GetDistance(player)
+			If d > courierDist && d > bestDist && c.GetDistance(victim) >= COURIER_WALK_DIST * 0.5
+				Cell crumbCell = c.GetParentCell()
+				If crumbCell && crumbCell.IsAttached()
+					best = c
+					bestDist = d
+				EndIf
+			EndIf
+		EndIf
+		i += 1
+	EndWhile
+	If best
+		walkTarget.MoveTo(best)
+	ElseIf courierDist > 1.0
+		Float k = COURIER_WALK_DIST / courierDist
+		walkTarget.MoveTo(victim, (victim.GetPositionX() - player.GetPositionX()) * k, (victim.GetPositionY() - player.GetPositionY()) * k, 0.0)
+	EndIf
+	RWD_CourierScript walker = victim as RWD_CourierScript
+	If walker
+		walker.MoveOn(walkTarget)
+	EndIf
+EndFunction
+
+Function DeleteWalkTarget()
+	If walkTarget
+		walkTarget.Delete()
+		walkTarget = None
 	EndIf
 EndFunction
 
@@ -845,6 +931,7 @@ Function ClearActors()
 		RemoveActor(victim)
 		victim = None
 	EndIf
+	DeleteWalkTarget()
 EndFunction
 
 Function RemoveActor(Actor akActor)
@@ -859,5 +946,7 @@ Function EndEncounter()
 	ClearActors()
 	encType = ENC_NONE
 	encStage = STAGE_OPEN
+	courierHelped = False
+	courierWalking = False
 	anchor = None
 EndFunction

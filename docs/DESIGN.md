@@ -8,7 +8,7 @@
 | `RWD_Highwayman`, `RWD_HighwayArcher` | NPC_ | Template `LCharBanditMeleeAny` / `LCharBanditMissile`, everything but the name from the template. |
 | `RWD_DeserterImperial`, `RWD_DeserterSons` | NPC_ | Template `LCharSoldierImperial` / `LCharSoldierSons` for traits, stats, spells, gear, attack data and keywords. They have their own name, the `RWD_DeserterFaction` faction, unaggressive AI and no packages, so they don't carry the soldier factions (guards and soldiers don't take sides). |
 | `RWD_MerchantM`, `RWD_MerchantF` | NPC_ | Template `WEMerchantMiscMaleCommoner` / `...FemaleCommoner` for looks and gear. Protected, cowardly, class Citizen, no factions or packages. |
-| `RWD_Courier` | NPC_ | Template `LvlWERoadCourier`, same setup as the merchants. |
+| `RWD_Courier` | NPC_ | Template `LvlWERoadCourier`, same setup as the merchants, plus `RWD_CourierScript` (walks him on after he has been helped). |
 | `RWD_DeserterFaction` | FACT | Hidden, no relations. Only there so the deserters aren't factionless. |
 | `RWD_HealingPotions` | FLST | `RestoreHealth01`-`06`. |
 | `RWD_HealingSpells` | FLST | Healing, Fast Healing, Close Wounds, Grand Healing, Healing Hands, Heal Other. |
@@ -30,6 +30,7 @@ Wolves are the vanilla `LvlWolf`. The markers are the vanilla `XMarker` static, 
    - Merchant: when every attacker is dead, the merchant is alive and the player is within 1.5x talk distance, pay the reward.
    - Deserters: when the player is within talk distance, show the toll box. If any deserter is in combat first, they all turn hostile (`SetActorValue("Aggression", 2)` + `StartCombat`). Paying or a successful intimidation (`Speechcraft >= RWD_IntimidateSpeech`) fades them out.
    - Courier: show the choice box. It loops until the player helps or leaves, and it checks the potion list and the known healing spells.
+   - Helped courier: once the encounter is done (any pursuers dead, player out of combat), a script-placed `XMarker` is put on a breadcrumb on the far side of him (or 2500 units further along the line from the player through him) and `RWD_CourierScript.MoveOn` starts `PathToReference` on the courier's own update, so the latent walk never blocks the controller. After 5 seconds, once he is at least 512 units away and the player has no line of sight to him (`HasLOS`), he is faded out (`Disable(True)` + `Delete`). A courier who was left unhelped stays where he is until the normal cleanup.
 6. **End** when the player changes worldspace or is more than `RWD_CleanupDist` from the spot. It also ends when the encounter has gone stale (`RWD_ExpireHours`) and the player is out of sight, but never while the player is in combat nearby. Living actors are disabled and deleted. Dead ones are flagged for deletion, so the bodies stay lootable until their cell unloads.
 
 ## Why behind the player

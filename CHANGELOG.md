@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Versions follow [Semant
 ## [Unreleased]
 
 ### Fixed
+- After you heal the wounded courier (potion or healing spell), he now moves on instead of standing where he was until you walked far enough away for the cleanup. Once the encounter is over, including after any attackers who come back are dead, he walks off away from you and fades out once he is out of your sight. He never disappears while you are looking at him; if he stays in view, the usual cleanup still removes him. The walk runs on a small new script on the courier (`RWD_CourierScript`), so the encounter controller never waits on it. Leaving the courier unhelped works as before. No new records and no FormIDs changed.
 - The FOMOD now installs its Data folders in lowercase (`scripts/`, `seq/`, `sound/`, `sound/voice/`). The game opens them by their lowercase names. On Linux (Proton), a Data folder that also holds a capitalised copy of one of them from another mod is read only from the exact-case folder, so the compiled scripts, the SEQ file or the voice files could go unread. Nothing changes on Windows, where folder case does not matter. No FormIDs changed.
 
 ## [0.1.3] - 2026-11-17
