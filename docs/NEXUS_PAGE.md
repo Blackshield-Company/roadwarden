@@ -1,17 +1,17 @@
 # Nexus Mods page: Roadwarden
 
-Early beta: v0.1.4. A tester has played 0.1.2 in game, but 0.1.4 itself has not been playtested in game yet. The page says this at the top. The exact upload-form values are in [NEXUS_FIELDS.md](NEXUS_FIELDS.md).
+Early beta: v0.1.5. A tester has played 0.1.2 in game, but 0.1.5 itself has not been playtested in game yet. The page says this at the top. The exact upload-form values are in [NEXUS_FIELDS.md](NEXUS_FIELDS.md).
 
 ## Page settings
 
 - **Game:** Skyrim Special Edition
 - **Mod name:** Roadwarden
-- **Version:** 0.1.4 (early beta)
+- **Version:** 0.1.5 (early beta)
 - **Category:** Gameplay
 - **Suggested tags:** Gameplay, Combat, Encounters, Immersion, Bandits, Lore-Friendly, ESL, No SKSE, Scripted
 - **Requirements:** none.
 - **Permissions (suggested):** the source is on GitHub under MIT, so allow modification and conversions with credit, but not re-uploads of the archive itself.
-- **File to upload:** `Roadwarden-0.1.4.zip` (FOMOD) as the main file, named "Roadwarden".
+- **File to upload:** `Roadwarden-0.1.5.zip` (FOMOD) as the main file, named "Roadwarden".
 
 ## Description (paste into the BBCode editor)
 
@@ -19,7 +19,7 @@ Early beta: v0.1.4. A tester has played 0.1.2 in game, but 0.1.4 itself has not 
 [center][size=6][b]ROADWARDEN[/b][/size]
 [size=3][i]The road is never as empty as it looks.[/i][/size]
 
-[size=3][color=#e0a030][b]EARLY BETA (v0.1.4)[/b]: a tester has played 0.1.2 in game, but 0.1.4 itself hasn't been playtested in game yet. Please report bugs in the Bugs tab or on GitHub, ideally with your Papyrus log.[/color][/size][/center]
+[size=3][color=#e0a030][b]EARLY BETA (v0.1.5)[/b]: a tester has played 0.1.2 in game, but 0.1.5 itself hasn't been playtested in game yet. Please report bugs in the Bugs tab or on GitHub, ideally with your Papyrus log.[/color][/size][/center]
 
 [line]
 

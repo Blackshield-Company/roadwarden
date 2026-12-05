@@ -4,7 +4,7 @@
 
 The roads of Skyrim get a little less empty. Roadwarden is a small Skyrim Special Edition mod that adds four rare, level-scaled road encounters: a highwaymen ambush, a merchant in trouble, deserters demanding a toll, and a wounded courier. All four are script-driven and use no world edits.
 
-**Status: v0.1.4, early beta.** The local build passes Papyrus compile, plugin validation, a byte-exact round trip and the SEQ check. The FOMOD schema check is skipped when xmllint is not installed, and the cross-mod compatibility check (`collisions-ci`) runs in CI, not in the local build. A tester has played 0.1.2 in game, which led to earlier fixes. Version 0.1.4 itself has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
+**Status: v0.1.5, early beta.** The local build passes Papyrus compile, plugin validation, a byte-exact round trip and the SEQ check. The FOMOD schema check is skipped when xmllint is not installed, and the cross-mod compatibility check (`collisions-ci`) runs in CI, not in the local build. A tester has played 0.1.2 in game, which led to earlier fixes. Version 0.1.5 itself has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
 
 - Game: Skyrim Special Edition / Anniversary Edition 1.6.x (1.5.97 also works). Runs on Windows, and on Linux through Proton.
 - Requirements: just the base game. No SKSE, SkyUI, DLC or Creation Club content.
@@ -17,13 +17,13 @@ The roads of Skyrim get a little less empty. Roadwarden is a small Skyrim Specia
 2. In Mod Organizer 2 or Vortex, install the zip through its FOMOD installer and enable `Roadwarden.esp`. The Papyrus source files option is only for development; players can skip it.
 3. For a manual install, copy the **contents** of `00 Core/` into Skyrim Special Edition's `Data/` directory, preserving `Scripts/` and `SEQ/`, and enable `Roadwarden.esp` in your plugin list. Do not copy the enclosing `00 Core` folder itself.
 
-This remains an early beta, and 0.1.4 has not yet been playtested in game; see [docs/TESTING.md](docs/TESTING.md) before testing in game.
+This remains an early beta, and 0.1.5 has not yet been playtested in game; see [docs/TESTING.md](docs/TESTING.md) before testing in game.
 
 ## The encounters
 
 | Encounter | What happens | Outcome |
 |---|---|---|
-| **Ambush** | "Footsteps on the road behind you." 2 to 4 highwaymen (leveled bandits, every third one an archer) come up the road after you. | Fight. Loot. |
+| **Ambush** | "Footsteps behind you." 2 to 4 highwaymen (leveled bandits, every third one an archer) come up the road after you. | Fight. Loot. |
 | **Merchant in trouble** | Someone shouts for help behind you. A traveling merchant is being attacked by highwaymen or a wolf pack. | Kill the attackers and go to the merchant for a reward (`(50 + 10 x level) x 1.5` gold). The merchant can't be killed by the attackers, only by you. |
 | **Deserters** | "Hold there, traveler!" A band of Imperial or Stormcloak deserters waits on the road and demands a toll (`50 + 5 x level` gold) when you get close. | **Pay** (they leave), **intimidate** (they leave if your Speech is 50+, otherwise they attack), or **fight**. Attack them first and there is no talk. |
 | **Wounded courier** | A faint cry for help. A courier with an arrow wound sits behind you on the road. | Give a healing potion or use a healing spell you know for a reward (`50 + 10 x level` gold), or leave. 40% of the time the attackers come back after you help. |
