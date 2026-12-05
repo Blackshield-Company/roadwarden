@@ -23,7 +23,7 @@ This remains an early beta, and 0.1.4 has not yet been playtested in game; see [
 
 | Encounter | What happens | Outcome |
 |---|---|---|
-| **Ambush** | "Footsteps on the road behind you." 2 to 4 highwaymen (leveled bandits, every third one an archer) come up the road after you. | Fight. Loot. |
+| **Ambush** | "Footsteps behind you." 2 to 4 highwaymen (leveled bandits, every third one an archer) come up the road after you. | Fight. Loot. |
 | **Merchant in trouble** | Someone shouts for help behind you. A traveling merchant is being attacked by highwaymen or a wolf pack. | Kill the attackers and go to the merchant for a reward (`(50 + 10 x level) x 1.5` gold). The merchant can't be killed by the attackers, only by you. |
 | **Deserters** | "Hold there, traveler!" A band of Imperial or Stormcloak deserters waits on the road and demands a toll (`50 + 5 x level` gold) when you get close. | **Pay** (they leave), **intimidate** (they leave if your Speech is 50+, otherwise they attack), or **fight**. Attack them first and there is no talk. |
 | **Wounded courier** | A faint cry for help. A courier with an arrow wound sits behind you on the road. | Give a healing potion or use a healing spell you know for a reward (`50 + 10 x level` gold), or leave. 40% of the time the attackers come back after you help. |

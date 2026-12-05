@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+### Changed
+- Encounter hints no longer say the cry or the footsteps come from "the road" behind you. They now say "behind you" only: "Footsteps behind you. Highwaymen!", "Someone is shouting for help behind you.", "Someone calls out behind you: \"Hold there, traveler!\"", and "A faint cry for help comes from behind you." Encounters can fire off-road (on ground you just walked), so naming a road was misleading. Dialogue that talks about a roadblock or the roadside is unchanged.
+
 ## [0.1.4] - 2026-12-03
 
 Still early beta. This release adds context-aware encounter lines, lets the wounded courier move on after he is helped, and ships the lowercase Data-folder fix from main. 0.1.4 itself has not been playtested in game yet.

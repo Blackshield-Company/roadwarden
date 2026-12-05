@@ -12,7 +12,7 @@ In game (not done yet; please help). On load you should see "Roadwarden active";
 Useful: `help "Highwayman" 4`, `help "Deserter" 4`, `help "Traveling Merchant" 4`, `help "Wounded Courier" 4` list the actor FormIDs (they load as FE xxx 8xx). `show RWD_EncounterCount` counts encounters.
 
 1. **Ambush** (`set RWD_ForceNext to 1`)
-   - [ ] "Footsteps on the road behind you. Highwaymen!" and 2 to 4 "Highwayman" / "Highway Archer" actors come at you from behind.
+   - [ ] "Footsteps behind you. Highwaymen!" and 2 to 4 "Highwayman" / "Highway Archer" actors come at you from behind.
    - [ ] They are level-appropriate and drop bandit loot.
 2. **Merchant** (`2`)
    - [ ] "Someone is shouting for help..." A "Traveling Merchant" fights or flees from highwaymen or wolves.
