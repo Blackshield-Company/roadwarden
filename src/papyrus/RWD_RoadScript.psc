@@ -1,11 +1,14 @@
 Scriptname RWD_RoadScript extends Quest
 {Roadwarden: rare encounters on the stretch of road you just traveled.
 
-The script drops a few markers behind the player while they travel outdoors
-(about one every 400 units, eight in all). When an encounter fires it spawns at
-one of those markers. A marker is a spot the player just walked through, so it
-is reachable ground, it is behind the player and out of the way, and it is
-never inside a city, town, home, camp or dungeon.
+The script drops a few markers along the player's route while they travel outdoors
+(about one every 400 units, eight in all). Most encounters spawn at one of those
+markers. A marker is a spot the player just walked through, so it is reachable
+ground and out of the way, and it is never inside a city, town, home, camp or
+dungeon. Ambushes first try random points behind, left or right, checking the
+location rules and a temporary probe actor's
+height, rest, drift, loaded state and line of sight to the player. If no point
+passes, the old rolled-sector marker search and then any-marker search apply.
 
 Encounters: 1 ambush, 2 merchant in trouble, 3 deserters, 4 wounded courier.
 A merchant or courier you helped, or a band of deserters you paid or scared
@@ -114,6 +117,20 @@ Int Property ENC_MERCHANT = 2 AutoReadOnly
 Int Property ENC_DESERTERS = 3 AutoReadOnly
 Int Property ENC_COURIER = 4 AutoReadOnly
 
+Int Property SECTOR_BEHIND = 0 AutoReadOnly
+Int Property SECTOR_LEFT = 1 AutoReadOnly
+Int Property SECTOR_RIGHT = 2 AutoReadOnly
+
+Int Property SIDE_TRIES = 4 AutoReadOnly
+Float Property SIDE_SETTLE = 0.5 AutoReadOnly
+Float Property SIDE_REST_WAIT = 0.2 AutoReadOnly
+Float Property SIDE_MAX_DROP = 250.0 AutoReadOnly
+Float Property SIDE_MAX_RISE = 250.0 AutoReadOnly
+Float Property SIDE_MAX_DRIFT = 150.0 AutoReadOnly
+Float Property SIDE_REST_DELTA = 8.0 AutoReadOnly
+Float Property SIDE_JITTER = 30.0 AutoReadOnly
+Float Property SIDE_LIFT = 100.0 AutoReadOnly
+
 Int Property STAGE_OPEN = 0 AutoReadOnly
 Int Property STAGE_FIGHT = 1 AutoReadOnly
 Int Property STAGE_DONE = 2 AutoReadOnly
@@ -148,6 +165,8 @@ Bool courierHelped = False ; the player healed the courier, so he moves on when 
 Bool courierWalking = False
 Float courierLeftAt = 0.0
 ObjectReference walkTarget ; where a helped courier walks to (an XMarker placed by script)
+ObjectReference sideSpot ; an XMarker placed by script for the validated side point
+Actor sideProbe ; temporary validation actor; cleaned up if the quest stops mid-wait
 
 Event OnInit()
 	crumbs = new ObjectReference[8]
@@ -155,6 +174,11 @@ Event OnInit()
 	CacheDlcLocations()
 	Announce("started")
 	RegisterForSingleUpdate(15.0)
+EndEvent
+
+Event OnStop()
+	ReleaseSideProbe()
+	ReleaseSideSpot()
 EndEvent
 
 ; Startup/load heartbeat so players (and bug reports) can tell the controller is running.
@@ -324,7 +348,7 @@ String Function NearTownRule(ObjectReference akRef)
 	Return ""
 EndFunction
 
-; Base-game DLC records by FormID (no SKSE needed); None if a file is missing.
+; Base-game DLC records by FormID; None if a file is missing.
 Function CacheDlcLocations()
 	dlcAvoid = new Location[5]
 	dlcAvoid[0] = Game.GetFormFromFile(0x004C1F, "Dawnguard.esm") as Location ; DLC1HunterHQLocation (Fort Dawnguard)
@@ -397,7 +421,7 @@ EndFunction
 
 ; Farthest marker within [afMin, afMax] that is in a loaded cell of the player's worldspace
 ; and passes the roadside rules itself (only checked for markers that would become the best).
-ObjectReference Function PickSpot(Actor player, Float afMin, Float afMax)
+ObjectReference Function PickSpot(Actor player, Float afMin, Float afMax, Int aiSector = -1)
 	ObjectReference best = None
 	Float bestDist = 0.0
 	Int i = 0
@@ -405,7 +429,7 @@ ObjectReference Function PickSpot(Actor player, Float afMin, Float afMax)
 		ObjectReference c = crumbs[i]
 		If c && c.GetWorldSpace() == player.GetWorldSpace()
 			Float d = c.GetDistance(player)
-			If d >= afMin && d <= afMax && d > bestDist
+			If d >= afMin && d <= afMax && d > bestDist && InSector(aiSector, player.GetHeadingAngle(c))
 				Cell crumbCell = c.GetParentCell()
 				If crumbCell && crumbCell.IsAttached()
 					String why = WhyNotSpot(c)
@@ -421,6 +445,149 @@ ObjectReference Function PickSpot(Actor player, Float afMin, Float afMax)
 		i += 1
 	EndWhile
 	Return best
+EndFunction
+
+Float Function SectorCenter(Int aiSector)
+	If aiSector == SECTOR_BEHIND
+		Return 180.0
+	ElseIf aiSector == SECTOR_LEFT
+		Return -90.0
+	Else
+		Return 90.0
+	EndIf
+EndFunction
+
+Bool Function SideProbeOk(Float afDz, Float afDrift, Bool abLoaded, Bool abLOS, Float afRestDelta)
+	Return abLoaded && abLOS && afDz >= -SIDE_MAX_DROP && afDz <= SIDE_MAX_RISE && afDrift <= SIDE_MAX_DRIFT && afRestDelta <= SIDE_REST_DELTA
+EndFunction
+
+; Roll a true side point, then validate it with a temporary actor before using it.
+ObjectReference Function PickSideSpot(Actor player)
+	Int tries = 0
+	Int sector = 0
+	Float rel = 0.0
+	Float dist = 0.0
+	Float wa = 0.0
+	Float x = 0.0
+	Float y = 0.0
+	Float z = 0.0
+	Float z1 = 0.0
+	Float z2 = 0.0
+	Float dz = 0.0
+	Float drift = 0.0
+	Float rest = 0.0
+	Float driftX = 0.0
+	Float driftY = 0.0
+	Bool loaded = False
+	Bool los = False
+	String why = ""
+	While tries < SIDE_TRIES
+		tries += 1
+		sector = Utility.RandomInt(0, 2)
+		rel = SectorCenter(sector) + Utility.RandomFloat(-SIDE_JITTER, SIDE_JITTER)
+		dist = Utility.RandomFloat(RWD_SpawnMinDist.GetValue(), RWD_SpawnMaxDist.GetValue())
+		wa = player.GetAngleZ() + rel
+		x = player.GetPositionX() + dist * Math.Sin(wa)
+		y = player.GetPositionY() + dist * Math.Cos(wa)
+		z = player.GetPositionZ() + SIDE_LIFT
+
+		If !sideSpot
+			sideSpot = player.PlaceAtMe(XMarker, 1, True)
+		EndIf
+		If !sideSpot
+			DebugLog("side pre-filter could not place marker, try=" + tries)
+			ReleaseSideSpot()
+			Return None
+		EndIf
+		sideSpot.SetPosition(x, y, player.GetPositionZ())
+		why = WhyNotSpot(sideSpot)
+		If why != ""
+			DebugLog("side pre-filter rejected: sector=" + sector + " try=" + tries + " reason=" + why)
+		Else
+			; Lift the marker, then spawn the probe there so it never appears on the player.
+			sideSpot.SetPosition(x, y, z)
+			sideProbe = sideSpot.PlaceActorAtMe(Highwaymen[0], LevelMod())
+			If !sideProbe
+				DebugLog("side probe creation failed: sector=" + sector + " try=" + tries)
+			Else
+				NeutralizeProbe(sideProbe)
+				Utility.Wait(SIDE_SETTLE)
+				If SideWaitAborted("after settle")
+					Return None
+				EndIf
+				z1 = sideProbe.GetPositionZ()
+				Utility.Wait(SIDE_REST_WAIT)
+				If SideWaitAborted("after rest")
+					Return None
+				EndIf
+				z2 = sideProbe.GetPositionZ()
+				rest = Math.abs(z2 - z1)
+				dz = z2 - player.GetPositionZ()
+				driftX = sideProbe.GetPositionX() - x
+				driftY = sideProbe.GetPositionY() - y
+				drift = Math.sqrt(driftX * driftX + driftY * driftY)
+				loaded = sideProbe.Is3DLoaded() && !sideProbe.IsDisabled() && !sideProbe.IsDead()
+				los = sideProbe.HasLOS(player)
+				If player.IsInCombat() || !IsRoadside(player)
+					DebugLog("side spawn aborted after probe waits: sector=" + sector + " try=" + tries)
+					ReleaseSideProbe()
+					ReleaseSideSpot()
+					Return None
+				EndIf
+				If !SideProbeOk(dz, drift, loaded, los, rest)
+					DebugLog("side probe rejected: dz=" + dz + " drift=" + drift + " rest=" + rest + " loaded=" + loaded + " los=" + los + " sector=" + sector + " try=" + tries)
+					ReleaseSideProbe()
+				Else
+					sideSpot.SetPosition(sideProbe.GetPositionX(), sideProbe.GetPositionY(), z2 + 5.0)
+					ReleaseSideProbe()
+					why = WhyNotSpot(sideSpot)
+					If why != ""
+						DebugLog("side final gate rejected: sector=" + sector + " try=" + tries + " reason=" + why)
+					Else
+						DebugLog("side spawn accepted: sector=" + sector + " try=" + tries + " dz=" + dz + " inSector=" + InSector(sector, player.GetHeadingAngle(sideSpot)))
+						Return sideSpot
+					EndIf
+				EndIf
+			EndIf
+		EndIf
+	EndWhile
+	ReleaseSideSpot()
+	Return None
+EndFunction
+
+Function NeutralizeProbe(Actor akProbe)
+	If !akProbe
+		Return
+	EndIf
+	akProbe.SetAlpha(0.0)
+	akProbe.SetGhost(True)
+	akProbe.StopCombat()
+	akProbe.SetActorValue("Aggression", 0.0)
+EndFunction
+
+; True when the quest is stopping mid-wait; the probe and marker are already released.
+Bool Function SideWaitAborted(String asWhen)
+	If IsRunning() && !IsStopping()
+		Return False
+	EndIf
+	DebugLog("side spawn aborted, quest stopping (" + asWhen + ")")
+	ReleaseSideProbe()
+	ReleaseSideSpot()
+	Return True
+EndFunction
+
+Function ReleaseSideProbe()
+	If sideProbe
+		RemoveActor(sideProbe)
+		sideProbe = None
+	EndIf
+EndFunction
+
+Function ReleaseSideSpot()
+	If sideSpot
+		sideSpot.Delete()
+		sideSpot = None
+	EndIf
 EndFunction
 
 Int Function PickKind()
@@ -471,11 +638,26 @@ Function TryStart(Actor player, Float now)
 	If kind == ENC_DESERTERS || kind == ENC_COURIER
 		; These call out and wait, so they start closer.
 		spot = PickSpot(player, RWD_CallMinDist.GetValue(), RWD_CallMaxDist.GetValue())
+	ElseIf kind == ENC_AMBUSH
+		spot = PickSideSpot(player)
+		If spot
+			DebugLog("side spawn")
+		Else
+			DebugLog("side failed, marker fallback")
+			Int sector = Utility.RandomInt(0, 2)
+			spot = PickSpot(player, RWD_SpawnMinDist.GetValue(), RWD_SpawnMaxDist.GetValue(), sector)
+			Int fallback = 0
+			If !spot
+				spot = PickSpot(player, RWD_SpawnMinDist.GetValue(), RWD_SpawnMaxDist.GetValue())
+				fallback = 1
+			EndIf
+			DebugLog("ambush sector " + sector + " (0 behind, 1 left, 2 right), fallback=" + fallback)
+		EndIf
 	Else
 		spot = PickSpot(player, RWD_SpawnMinDist.GetValue(), RWD_SpawnMaxDist.GetValue())
 	EndIf
 	If !spot
-		DebugLog("check rejected: no marker behind you in range yet (keep moving)")
+		DebugLog("check rejected: no marker in range yet (keep moving)")
 		Return ; a forced encounter stays queued until there is a spot
 	EndIf
 	RWD_ForceNext.SetValueInt(0)
@@ -879,6 +1061,10 @@ String Function DirectionWord(Actor player, ObjectReference akOther)
 	Return "back the way you came"
 EndFunction
 
+Bool Function InSector(Int aiSector, Float afHeadingAngle)
+	Return aiSector < 0 || (aiSector == SECTOR_BEHIND && (afHeadingAngle > 135.0 || afHeadingAngle < -135.0)) || (aiSector == SECTOR_LEFT && afHeadingAngle >= -135.0 && afHeadingAngle < -45.0) || (aiSector == SECTOR_RIGHT && afHeadingAngle > 45.0 && afHeadingAngle <= 135.0)
+EndFunction
+
 Message Function ActiveQuestLine()
 	If AnyActive(ContextQuestsDragons)
 		Return RWD_MsgContextDragons
@@ -1086,4 +1272,6 @@ Function EndEncounter()
 	courierHelped = False
 	courierWalking = False
 	anchor = None
+	ReleaseSideProbe()
+	ReleaseSideSpot()
 EndFunction

@@ -34,6 +34,9 @@ echo "== Papyrus"
 "$KIT/papyrus/build-papyrus.sh" -i src/papyrus -o "$STAGE/00 Core/Scripts" "${PAPYRUS_ARGS[@]}"
 cp src/papyrus/*.psc "$STAGE/10 Papyrus Sources/Source/Scripts/"
 
+echo "== Tests"
+python3 tools/tests/test_ambush_direction.py
+
 echo "== Plugin"
 dotnet run --project src/plugin/Roadwarden.Generator -c Release -- \
   --out "$BUILD/plugin" --ids src/plugin/formids.json --papyrus src/papyrus

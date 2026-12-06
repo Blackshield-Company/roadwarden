@@ -4,6 +4,22 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-06
+
+Still early beta. 0.1.6 has not been playtested in game.
+
+### Changed
+- Ambushes now first roll a candidate uniformly behind, left or right of your facing (plus/minus 30 degrees of jitter), at the usual spawn distance, so a straight road no longer limits them to walked-through markers. Each of up to 4 tries is validated before it can spawn an ambush:
+  - **Real checks:** the candidate passes the same `WhyNotSpot` location and town rules as every marker, both before the probe and again on the final point. A temporary probe NPC is spawned at the candidate marker after that marker is lifted 100 units, never on the player. It is made invisible and neutralized at once (ghost, combat stopped, aggression 0) so it cannot flash, bump or start a fight. After 0.5 seconds and another 0.2-second rest sample, its resting height must be within -250/+250 units of yours and its vertical movement between samples no more than 8 units. Its 3D must be loaded, it must be enabled and alive, its horizontal drift from the intended point no more than 150 units, and `probe.HasLOS(player)` must report a clear line of sight. That is a real engine ray from the NPC; the player's camera-clipped LOS check is not used. If the quest stops during a wait, the probe and marker are deleted.
+  - **Approximations, not guarantees:** there is no base-game water query, so only water deep enough to put the probe below the height window is rejected; shallow water at road level is not detected. Rocks and terrain are only inferred from LOS, height and push-out drift. Navmesh is not checked: base-game Papyrus has no navmesh query, so an off-mesh ambusher may stand still or fight at range. True water and navmesh checks would need SKSE/PapyrusExtender, which Roadwarden does not require.
+  - **Fallback and cleanup:** if no candidate passes in 4 tries, the old behavior applies: a walked-through marker on a freshly rolled side, then any-direction marker (mostly behind on a straight road). Probe NPCs are deleted on every outcome; an accepted point is a temporary marker deleted when the encounter ends. Validation adds up to about 3 seconds in the worst case. The probe waits abort if combat starts or the player is no longer roadside.
+- The four encounter notices are now vague:
+  - `Footsteps somewhere nearby. Highwaymen!`
+  - `Someone is shouting for help somewhere nearby.`
+  - `Someone calls out somewhere nearby: "Hold there, traveler!"`
+  - `A faint cry for help comes from somewhere nearby.`
+  Merchant, deserters and courier still use the farthest marker as before.
+
 ## [0.1.5] - 2026-12-05
 
 Still early beta. This release changes the encounter hints so they say "behind you" instead of naming the road, since encounters can happen off-road. 0.1.5 itself has not been playtested in game yet.

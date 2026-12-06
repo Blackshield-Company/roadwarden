@@ -12,6 +12,7 @@ Float Function GetDistance(ObjectReference akOther) native
 Float Function GetHeadingAngle(ObjectReference akOther) native
 Float Function GetPositionX() native
 Float Function GetPositionY() native
+Float Function GetPositionZ() native
 WorldSpace Function GetWorldSpace() native
 Location Function GetCurrentLocation() native
 Bool Function IsInLocation(Location akLocation) native
@@ -19,6 +20,8 @@ Bool Function IsInInterior() native
 Form Function GetBaseObject() native
 Float Function GetAngleZ() native
 Function SetAngle(Float afXAngle, Float afYAngle, Float afZAngle) native
+Function SetPosition(Float afX, Float afY, Float afZ) native
+Function SetAlpha(Float afTargetAlpha, Bool abFade = False) native
 Function SetScale(Float afScale) native
 Function MoveTo(ObjectReference akTarget, Float afXOffset = 0.0, Float afYOffset = 0.0, Float afZOffset = 0.0, Bool abMatchRotation = True) native
 ObjectReference Function PlaceAtMe(Form akFormToPlace, Int aiCount = 1, Bool abForcePersist = False, Bool abInitiallyDisabled = False) native

@@ -4,7 +4,7 @@
 
 The roads of Skyrim get a little less empty. Roadwarden is a small Skyrim Special Edition mod that adds four rare, level-scaled road encounters: a highwaymen ambush, a merchant in trouble, deserters demanding a toll, and a wounded courier. All four are script-driven and use no world edits.
 
-**Status: v0.1.5, early beta.** The local build passes Papyrus compile, plugin validation, a byte-exact round trip and the SEQ check. The FOMOD schema check is skipped when xmllint is not installed, and the cross-mod compatibility check (`collisions-ci`) runs in CI, not in the local build. A tester has played 0.1.2 in game, which led to earlier fixes. Version 0.1.5 itself has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
+**Status: v0.1.6, early beta.** The local build passes Papyrus compile, plugin validation, a byte-exact round trip and the SEQ check. The FOMOD schema check is skipped when xmllint is not installed, and the cross-mod compatibility check (`collisions-ci`) runs in CI, not in the local build. A tester has played 0.1.2 in game, which led to earlier fixes. Version 0.1.6 itself has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
 
 - Game: Skyrim Special Edition / Anniversary Edition 1.6.x (1.5.97 also works). Runs on Windows, and on Linux through Proton.
 - Requirements: just the base game. No SKSE, SkyUI, DLC or Creation Club content.
@@ -17,16 +17,16 @@ The roads of Skyrim get a little less empty. Roadwarden is a small Skyrim Specia
 2. In Mod Organizer 2 or Vortex, install the zip through its FOMOD installer and enable `Roadwarden.esp`. The Papyrus source files option is only for development; players can skip it.
 3. For a manual install, copy the **contents** of `00 Core/` into Skyrim Special Edition's `Data/` directory, preserving `Scripts/` and `SEQ/`, and enable `Roadwarden.esp` in your plugin list. Do not copy the enclosing `00 Core` folder itself.
 
-This remains an early beta, and 0.1.5 has not yet been playtested in game; see [docs/TESTING.md](docs/TESTING.md) before testing in game.
+This remains an early beta, and 0.1.6 has not yet been playtested in game; see [docs/TESTING.md](docs/TESTING.md) before testing in game.
 
 ## The encounters
 
 | Encounter | What happens | Outcome |
 |---|---|---|
-| **Ambush** | "Footsteps behind you." 2 to 4 highwaymen (leveled bandits, every third one an archer) come up the road after you. | Fight. Loot. |
-| **Merchant in trouble** | Someone shouts for help behind you. A traveling merchant is being attacked by highwaymen or a wolf pack. | Kill the attackers and go to the merchant for a reward (`(50 + 10 x level) x 1.5` gold). The merchant can't be killed by the attackers, only by you. |
+| **Ambush** | "Footsteps somewhere nearby. Highwaymen!" 2 to 4 highwaymen (leveled bandits, every third one an archer) attack from behind, left or right. | Fight. Loot. |
+| **Merchant in trouble** | Someone shouts for help somewhere nearby. A traveling merchant is being attacked by highwaymen or a wolf pack. | Kill the attackers and go to the merchant for a reward (`(50 + 10 x level) x 1.5` gold). The merchant can't be killed by the attackers, only by you. |
 | **Deserters** | "Hold there, traveler!" A band of Imperial or Stormcloak deserters waits on the road and demands a toll (`50 + 5 x level` gold) when you get close. | **Pay** (they leave), **intimidate** (they leave if your Speech is 50+, otherwise they attack), or **fight**. Attack them first and there is no talk. |
-| **Wounded courier** | A faint cry for help. A courier with an arrow wound sits behind you on the road. | Give a healing potion or use a healing spell you know for a reward (`50 + 10 x level` gold), or leave. 40% of the time the attackers come back after you help. |
+| **Wounded courier** | A faint cry for help comes from somewhere nearby. A courier with an arrow wound sits at a walked-through marker. | Give a healing potion or use a healing spell you know for a reward (`50 + 10 x level` gold), or leave. 40% of the time the attackers come back after you help. |
 
 ### Context lines
 
@@ -42,10 +42,29 @@ How many attackers depends on your level: 2 below level 12, 3 from 12, and 4 fro
 
 ## When and where
 
-- **Where:** on the stretch of road you **just traveled**. While you travel outdoors, the mod quietly drops a marker about every 400 units behind you and keeps the last eight. Encounters spawn at one of those markers. Ambushes and merchants start 1500 to 3500 units behind you. Deserters and couriers call out and wait 700 to 1800 units behind you. Every marker is a spot you walked through, so it's reachable ground, out of your line of sight, and not inside a rock.
+- **Where:** around the stretch of road you **just traveled**. While you travel outdoors, the mod quietly drops a marker about every 400 units and keeps the last eight. Merchants, deserters and couriers spawn at those walked-through markers. Ambushes and merchants start 1500 to 3500 units away; an ambush first validates a random point behind, left or right, even when no marker lies on that side. If no point passes, it falls back to a marker on a rolled side and then to any marker. Deserters and couriers call out and wait 700 to 1800 units away.
 - **Never** in interiors, cities, towns, settlements, homes, inns, player houses, bandit camps, dungeons or forts, or in Orc strongholds (and their mines) or Bilegulch Mine, or in populated places such as the College of Winterhold grounds, stables, Sky Haven Temple, High Hrothgar, Fort Dawnguard, Raven Rock and the Skaal Village, or right outside a walled city's gate. Never during the Helgen opening or while you're in combat, sitting, or have your controls locked by a scene.
 - **Rare:** one check every 45 seconds while you travel (on foot or on horseback), with a 15% chance per check. There are at least 4 game hours between encounters, and no encounter for 2 minutes after any fight. Fast travel and carriages never trigger encounters.
-- **Cleanup:** once you're more than 6000 units away (or 4 game hours have passed and you're out of sight), living encounter actors are removed and bodies are flagged so they disappear when their cell unloads.
+- **Cleanup:** once you're more than 6000 units away (or 4 game hours have passed and you're out of sight), living encounter actors are removed and bodies are flagged so they disappear when their cell unloads. Validation probes are deleted immediately, and an accepted ambush point's temporary marker is deleted when the encounter ends.
+
+### Ambush side-point validation
+
+Each try rolls behind, left or right uniformly, adds up to plus/minus 30 degrees of jitter around that sector's center, and picks the usual 1500-to-3500-unit spawn distance. There are at most 4 tries. A candidate is used only after all of these **real checks** pass:
+
+1. **Location and town rules:** the same `WhyNotSpot` check as every walked-through marker runs before a probe is created and again on the final measured point.
+2. **Height and rest:** the candidate marker is lifted 100 units and the probe is spawned there (never on the player), then made invisible and neutralized so it cannot flash or start combat. After a 0.5-second settle and a further 0.2-second sample, its height relative to you must be in the -250/+250-unit window, and its vertical movement between the two samples must be at most 8 units. A probe still falling by more than 8 units between those samples fails.
+3. **Line of sight:** `probe.HasLOS(player)` must be clear. This is a real engine ray from the probe NPC to you. The player's own `HasLOS` is clipped to the camera and is not used.
+4. **Loaded and not pushed away:** the probe's 3D must be loaded, it must be enabled and alive, and its horizontal drift from the intended point must be no more than 150 units.
+
+The final marker is placed at the probe's measured horizontal position and 5 units above its resting height. The probe is not added to the encounter's hostile list. Every probe is deleted, including on rejection and early abort; an accepted temporary marker is deleted when the encounter ends. After the probe waits, combat starting or the player no longer being roadside aborts validation. Four full tries add about 3 seconds of delay in the worst case.
+
+These checks have important **approximations**:
+
+- **Water:** base-game Papyrus has no water query. Only a point well below road level is rejected by the height window; shallow water at road level is **not detected**.
+- **Rocks and terrain:** burial is only inferred from line of sight, the height window and push-out drift. A buried probe normally fails one of them, but this is not a guarantee.
+- **Navmesh:** **not checked**. Base-game Papyrus has no navmesh query, so a candidate is not proven to be on the navmesh; an off-mesh ambusher may stand still or fight at range. True navmesh and water checks would need SKSE/PapyrusExtender, which Roadwarden does not require.
+
+If all 4 tries fail, the old marker behavior applies unchanged: a walked-through marker on a newly rolled side, then any-direction marker. On a straight road that fallback is still mostly behind you. Merchant, deserter and courier selection is unchanged.
 
 ### With Contract Hunter
 
@@ -76,7 +95,7 @@ set RWD_RewardBase to 50        ; base reward gold (plus 10 per level)
 set RWD_TollBase to 50          ; base deserter toll (plus 5 per level)
 set RWD_IntimidateSpeech to 50  ; Speech needed to cow the deserters
 set RWD_PursuitPct to 40        ; % chance the courier's attackers come back
-set RWD_Notify to 1             ; 0 hides the "behind you" hints and the context lines
+set RWD_Notify to 1             ; 0 hides the encounter hints and the context lines
 set RWD_SpawnMinDist to 1500    ; distances in units
 set RWD_SpawnMaxDist to 3500
 set RWD_CallMinDist to 700
@@ -95,8 +114,8 @@ set RWD_ContextRadius to 4000   ; how far that warning looks for hostiles (units
 
 ## Known issues (early beta)
 
-- Encounters only appear **behind** you. Without the Creation Kit's navmesh tools, the mod can't safely pick unexplored ground ahead of you, so it uses ground you have already walked. If you stand still or move in circles, nothing spawns because there is no marker far enough away.
-- The markers follow wherever you walk, roads or not, so a "road" encounter can turn up in the wilderness you just crossed.
+- Validated side ambushes do not require a walked-through marker, but validation is approximate: shallow water at road level is not detected, burial in rocks or terrain is inferred rather than queried, and navmesh is not checked. An off-mesh ambusher may stand still or fight at range. If validation fails, the marker fallback on a straight road is still mostly behind you.
+- The markers follow wherever you walk, roads or not, so a marker-based "road" encounter can turn up in the wilderness you just crossed. A validated side ambush can instead use nearby ground you have not walked on, subject to the limits above.
 - Deserters, merchants and couriers have no AI packages: they stand where they spawned. The merchant runs from the fight (cowardly). A courier you helped walks off on his own and fades out once he is out of sight.
 - No voiced lines. The encounter text comes up as notifications and message boxes, so a box can open in the middle of exploring when you walk up to a courier or the deserters.
 - The courier's "wound" is 75% of their health taken away, with no injured animation.
