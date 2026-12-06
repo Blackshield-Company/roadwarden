@@ -4,7 +4,7 @@
 
 The roads of Skyrim get a little less empty. Roadwarden is a small Skyrim Special Edition mod that adds four rare, level-scaled road encounters: a highwaymen ambush, a merchant in trouble, deserters demanding a toll, and a wounded courier. All four are script-driven and use no world edits.
 
-**Status: v0.1.5, early beta.** The local build passes Papyrus compile, plugin validation, a byte-exact round trip and the SEQ check. The FOMOD schema check is skipped when xmllint is not installed, and the cross-mod compatibility check (`collisions-ci`) runs in CI, not in the local build. A tester has played 0.1.2 in game, which led to earlier fixes. Version 0.1.5 itself has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
+**Status: v0.1.6, early beta.** The local build passes Papyrus compile, plugin validation, a byte-exact round trip and the SEQ check. The FOMOD schema check is skipped when xmllint is not installed, and the cross-mod compatibility check (`collisions-ci`) runs in CI, not in the local build. A tester has played 0.1.2 in game, which led to earlier fixes. Version 0.1.6 itself has not been playtested in game yet. Expect rough edges and please report what you find. See [docs/TESTING.md](docs/TESTING.md).
 
 - Game: Skyrim Special Edition / Anniversary Edition 1.6.x (1.5.97 also works). Runs on Windows, and on Linux through Proton.
 - Requirements: just the base game. No SKSE, SkyUI, DLC or Creation Club content.
@@ -17,16 +17,16 @@ The roads of Skyrim get a little less empty. Roadwarden is a small Skyrim Specia
 2. In Mod Organizer 2 or Vortex, install the zip through its FOMOD installer and enable `Roadwarden.esp`. The Papyrus source files option is only for development; players can skip it.
 3. For a manual install, copy the **contents** of `00 Core/` into Skyrim Special Edition's `Data/` directory, preserving `Scripts/` and `SEQ/`, and enable `Roadwarden.esp` in your plugin list. Do not copy the enclosing `00 Core` folder itself.
 
-This remains an early beta, and 0.1.5 has not yet been playtested in game; see [docs/TESTING.md](docs/TESTING.md) before testing in game.
+This remains an early beta, and 0.1.6 has not yet been playtested in game; see [docs/TESTING.md](docs/TESTING.md) before testing in game.
 
 ## The encounters
 
 | Encounter | What happens | Outcome |
 |---|---|---|
-| **Ambush** | "Footsteps behind you." 2 to 4 highwaymen (leveled bandits, every third one an archer) come up the road after you. | Fight. Loot. |
-| **Merchant in trouble** | Someone shouts for help behind you. A traveling merchant is being attacked by highwaymen or a wolf pack. | Kill the attackers and go to the merchant for a reward (`(50 + 10 x level) x 1.5` gold). The merchant can't be killed by the attackers, only by you. |
+| **Ambush** | "Footsteps somewhere nearby. Highwaymen!" 2 to 4 highwaymen (leveled bandits, every third one an archer) attack from behind, left or right. | Fight. Loot. |
+| **Merchant in trouble** | Someone shouts for help somewhere nearby. A traveling merchant is being attacked by highwaymen or a wolf pack. | Kill the attackers and go to the merchant for a reward (`(50 + 10 x level) x 1.5` gold). The merchant can't be killed by the attackers, only by you. |
 | **Deserters** | "Hold there, traveler!" A band of Imperial or Stormcloak deserters waits on the road and demands a toll (`50 + 5 x level` gold) when you get close. | **Pay** (they leave), **intimidate** (they leave if your Speech is 50+, otherwise they attack), or **fight**. Attack them first and there is no talk. |
-| **Wounded courier** | A faint cry for help. A courier with an arrow wound sits behind you on the road. | Give a healing potion or use a healing spell you know for a reward (`50 + 10 x level` gold), or leave. 40% of the time the attackers come back after you help. |
+| **Wounded courier** | A faint cry for help comes from somewhere nearby. A courier with an arrow wound sits at a walked-through marker. | Give a healing potion or use a healing spell you know for a reward (`50 + 10 x level` gold), or leave. 40% of the time the attackers come back after you help. |
 
 ### Context lines
 
@@ -42,7 +42,7 @@ How many attackers depends on your level: 2 below level 12, 3 from 12, and 4 fro
 
 ## When and where
 
-- **Where:** on the stretch of road you **just traveled**. While you travel outdoors, the mod quietly drops a marker about every 400 units behind you and keeps the last eight. Encounters spawn at one of those markers. Ambushes and merchants start 1500 to 3500 units behind you. Deserters and couriers call out and wait 700 to 1800 units behind you. Every marker is a spot you walked through, so it's reachable ground, out of your line of sight, and not inside a rock.
+- **Where:** on the stretch of road you **just traveled**. While you travel outdoors, the mod quietly drops a marker about every 400 units and keeps the last eight. Encounters spawn at one of those markers. Ambushes and merchants start 1500 to 3500 units away; ambushes pick behind, left or right when a marker is available on that side and otherwise use the existing fallback. Deserters and couriers call out and wait 700 to 1800 units away. Every marker is a spot you walked through, so it's reachable ground and not inside a rock.
 - **Never** in interiors, cities, towns, settlements, homes, inns, player houses, bandit camps, dungeons or forts, or in Orc strongholds (and their mines) or Bilegulch Mine, or in populated places such as the College of Winterhold grounds, stables, Sky Haven Temple, High Hrothgar, Fort Dawnguard, Raven Rock and the Skaal Village, or right outside a walled city's gate. Never during the Helgen opening or while you're in combat, sitting, or have your controls locked by a scene.
 - **Rare:** one check every 45 seconds while you travel (on foot or on horseback), with a 15% chance per check. There are at least 4 game hours between encounters, and no encounter for 2 minutes after any fight. Fast travel and carriages never trigger encounters.
 - **Cleanup:** once you're more than 6000 units away (or 4 game hours have passed and you're out of sight), living encounter actors are removed and bodies are flagged so they disappear when their cell unloads.
@@ -76,7 +76,7 @@ set RWD_RewardBase to 50        ; base reward gold (plus 10 per level)
 set RWD_TollBase to 50          ; base deserter toll (plus 5 per level)
 set RWD_IntimidateSpeech to 50  ; Speech needed to cow the deserters
 set RWD_PursuitPct to 40        ; % chance the courier's attackers come back
-set RWD_Notify to 1             ; 0 hides the "behind you" hints and the context lines
+set RWD_Notify to 1             ; 0 hides the encounter hints and the context lines
 set RWD_SpawnMinDist to 1500    ; distances in units
 set RWD_SpawnMaxDist to 3500
 set RWD_CallMinDist to 700
@@ -95,7 +95,7 @@ set RWD_ContextRadius to 4000   ; how far that warning looks for hostiles (units
 
 ## Known issues (early beta)
 
-- Encounters only appear **behind** you. Without the Creation Kit's navmesh tools, the mod can't safely pick unexplored ground ahead of you, so it uses ground you have already walked. If you stand still or move in circles, nothing spawns because there is no marker far enough away.
+- Encounters only appear on ground you have already walked. Without the Creation Kit's navmesh tools, the mod can't safely pick unexplored ground ahead of you. Ambushes try behind, left or right, but on a straight road most markers lie behind you and the fallback is common. If you stand still or move in circles, nothing spawns because there is no marker far enough away.
 - The markers follow wherever you walk, roads or not, so a "road" encounter can turn up in the wilderness you just crossed.
 - Deserters, merchants and couriers have no AI packages: they stand where they spawned. The merchant runs from the fight (cowardly). A courier you helped walks off on his own and fades out once he is out of sight.
 - No voiced lines. The encounter text comes up as notifications and message boxes, so a box can open in the middle of exploring when you walk up to a courier or the deserters.

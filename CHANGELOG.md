@@ -4,6 +4,19 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-06
+
+Still early beta. 0.1.6 has not been playtested in game.
+
+### Changed
+- Ambushes now come from behind, left or right, falling back to behind when no walked-through marker lies on the rolled side; spawn safety unchanged: only on ground you walked.
+- The four encounter notices are now vague:
+  - `Footsteps somewhere nearby. Highwaymen!`
+  - `Someone is shouting for help somewhere nearby.`
+  - `Someone calls out somewhere nearby: "Hold there, traveler!"`
+  - `A faint cry for help comes from somewhere nearby.`
+  Merchant, deserters and courier still use the farthest marker as before.
+
 ## [0.1.5] - 2026-12-05
 
 Still early beta. This release changes the encounter hints so they say "behind you" instead of naming the road, since encounters can happen off-road. 0.1.5 itself has not been playtested in game yet.

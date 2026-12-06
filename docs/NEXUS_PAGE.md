@@ -1,17 +1,17 @@
 # Nexus Mods page: Roadwarden
 
-Early beta: v0.1.5. A tester has played 0.1.2 in game, but 0.1.5 itself has not been playtested in game yet. The page says this at the top. The exact upload-form values are in [NEXUS_FIELDS.md](NEXUS_FIELDS.md).
+Early beta: v0.1.6. A tester has played 0.1.2 in game, but 0.1.6 itself has not been playtested in game yet. The page says this at the top. The exact upload-form values are in [NEXUS_FIELDS.md](NEXUS_FIELDS.md).
 
 ## Page settings
 
 - **Game:** Skyrim Special Edition
 - **Mod name:** Roadwarden
-- **Version:** 0.1.5 (early beta)
+- **Version:** 0.1.6 (early beta)
 - **Category:** Gameplay
 - **Suggested tags:** Gameplay, Combat, Encounters, Immersion, Bandits, Lore-Friendly, ESL, No SKSE, Scripted
 - **Requirements:** none.
 - **Permissions (suggested):** the source is on GitHub under MIT, so allow modification and conversions with credit, but not re-uploads of the archive itself.
-- **File to upload:** `Roadwarden-0.1.5.zip` (FOMOD) as the main file, named "Roadwarden".
+- **File to upload:** `Roadwarden-0.1.6.zip` (FOMOD) as the main file, named "Roadwarden".
 
 ## Description (paste into the BBCode editor)
 
@@ -19,7 +19,7 @@ Early beta: v0.1.5. A tester has played 0.1.2 in game, but 0.1.5 itself has not 
 [center][size=6][b]ROADWARDEN[/b][/size]
 [size=3][i]The road is never as empty as it looks.[/i][/size]
 
-[size=3][color=#e0a030][b]EARLY BETA (v0.1.5)[/b]: a tester has played 0.1.2 in game, but 0.1.5 itself hasn't been playtested in game yet. Please report bugs in the Bugs tab or on GitHub, ideally with your Papyrus log.[/color][/size][/center]
+[size=3][color=#e0a030][b]EARLY BETA (v0.1.6)[/b]: a tester has played 0.1.2 in game, but 0.1.6 itself hasn't been playtested in game yet. Please report bugs in the Bugs tab or on GitHub, ideally with your Papyrus log.[/color][/size][/center]
 
 [line]
 
@@ -28,7 +28,7 @@ Four rare, level-scaled encounters for the roads of Skyrim. They are script-driv
 
 [size=4][b]The encounters[/b][/size]
 [list]
-[*][b]Ambush:[/b] footsteps behind you. Two to four highwaymen (an archer among them) come up the road after you.
+[*][b]Ambush:[/b] "Footsteps somewhere nearby. Highwaymen!" Two to four highwaymen (an archer among them) attack from behind, left or right.
 [*][b]Merchant in trouble:[/b] a cry for help. A traveling merchant is attacked by highwaymen or wolves. Kill the attackers and the merchant pays you.
 [*][b]Deserters:[/b] "Hold there, traveler!" Imperial or Stormcloak deserters want a road toll. [b]Pay[/b], [b]intimidate[/b] them (Speech 50), or [b]fight[/b].
 [*][b]Wounded courier:[/b] heal them with a potion or a healing spell for a reward. Sometimes the attackers come back.
@@ -37,7 +37,7 @@ Leveled bandit, soldier and wolf templates, plus 2 to 4 attackers depending on y
 
 [size=4][b]When and where[/b][/size]
 [list]
-[*]Only outdoors, on ground you just walked or rode through, about 20 to 50 m behind you (deserters and the courier call out from about 10 to 25 m).
+[*]Only outdoors, on ground you just walked or rode through, about 20 to 50 m away (deserters and the courier call out from about 10 to 25 m). Ambushes pick behind, left or right when a walked-through marker is available on that side.
 [*]Never in cities, towns, settlements, homes, Orc strongholds (or Bilegulch Mine) or any interior (inns, dungeons, forts inside). Never during Helgen, in combat, or within 2 minutes after a fight. Riding a horse counts as travel.
 [*]Rare: one check every 45 seconds while you travel, a 15% chance, and at least 4 game hours between encounters.
 [*]Fast travel and carriages skip the road, so they never trigger encounters. You only meet people on roads you actually walk or ride.
@@ -76,7 +76,7 @@ Set [code]RWD_Enabled to 0[/code] and walk away from any running encounter so it
 
 [size=4][b]Known issues / early beta limits[/b][/size]
 [list]
-[*]Encounters only come from [b]behind[/b] you: without navmesh tools, the mod only spawns on ground you've already walked. Standing still means no encounters.
+[*]Without navmesh tools, encounters only spawn on ground you've already walked. Ambushes try behind, left or right, with the usual fallback when the rolled side has no marker. Standing still means no encounters.
 [*]That ground follows wherever you walked, so a "road" encounter can happen in the wilderness you just crossed.
 [*]No voiced lines: the encounters talk through notifications and message boxes.
 [*]The courier's wound is lost health only, with no injured animation.

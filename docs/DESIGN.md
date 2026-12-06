@@ -1,4 +1,4 @@
-# Design notes (v0.1.5, early beta)
+# Design notes (v0.1.6, early beta)
 
 ## Records (61, FormIDs 0x800-0x83C, ESL-flagged, Skyrim.esm only, no overrides)
 
@@ -33,9 +33,11 @@ Wolves are the vanilla `LvlWolf`. The markers are the vanilla `XMarker` static, 
    - Helped courier: once the encounter is done (any pursuers dead, player out of combat), a script-placed `XMarker` is put on a breadcrumb on the far side of him (or 2500 units further along the line from the player through him) and `RWD_CourierScript.MoveOn` starts `PathToReference` on the courier's own update, so the latent walk never blocks the controller. After 5 seconds, once he is at least 512 units away and the player has no line of sight to him (`HasLOS`), he is faded out (`Disable(True)` + `Delete`). A courier who was left unhelped stays where he is until the normal cleanup.
 6. **End** when the player changes worldspace or is more than `RWD_CleanupDist` from the spot. It also ends when the encounter has gone stale (`RWD_ExpireHours`) and the player is out of sight, but never while the player is in combat nearby. Living actors are disabled and deleted. Dead ones are flagged for deletion, so the bodies stay lootable until their cell unloads.
 
-## Why behind the player
+## Why walked-through markers
 
-Vanilla world encounters use Story Manager nodes and hand-placed encounter markers along the roads. Roadwarden can't add either without the Creation Kit (placing markers is a world edit, and the brief rules those out). Spawning at a random offset can land actors inside rocks, in water or off a cliff. Spots the player has just walked through are known-good ground, and they're out of sight behind the player. The cost is that encounters come from behind.
+Vanilla world encounters use Story Manager nodes and hand-placed encounter markers along the roads. Roadwarden can't add either without the Creation Kit (placing markers is a world edit, and the brief rules those out). Spawning at a random offset can land actors inside rocks, in water or off a cliff, so walked-through markers remain the only encounter spawn points: they are known-good, reachable ground.
+
+Ambushes now roll behind, left or right and pick the farthest qualifying marker in that sector. If no walked-through marker lies on the rolled side, they fall back to the existing any-direction search, which normally picks a marker behind the player. On a straight road most markers lie behind you, so this fallback is common. Merchant, deserters and courier spawn selection still uses the farthest marker as before.
 
 ## Contract Hunter
 

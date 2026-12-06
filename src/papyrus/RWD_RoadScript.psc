@@ -1,11 +1,12 @@
 Scriptname RWD_RoadScript extends Quest
 {Roadwarden: rare encounters on the stretch of road you just traveled.
 
-The script drops a few markers behind the player while they travel outdoors
+The script drops a few markers along the player's route while they travel outdoors
 (about one every 400 units, eight in all). When an encounter fires it spawns at
 one of those markers. A marker is a spot the player just walked through, so it
-is reachable ground, it is behind the player and out of the way, and it is
-never inside a city, town, home, camp or dungeon.
+is reachable ground and out of the way, and it is never inside a city, town,
+home, camp or dungeon. Ambushes prefer a random side (behind, left or right),
+with any marker as the fallback.
 
 Encounters: 1 ambush, 2 merchant in trouble, 3 deserters, 4 wounded courier.
 A merchant or courier you helped, or a band of deserters you paid or scared
@@ -113,6 +114,10 @@ Int Property ENC_AMBUSH = 1 AutoReadOnly
 Int Property ENC_MERCHANT = 2 AutoReadOnly
 Int Property ENC_DESERTERS = 3 AutoReadOnly
 Int Property ENC_COURIER = 4 AutoReadOnly
+
+Int Property SECTOR_BEHIND = 0 AutoReadOnly
+Int Property SECTOR_LEFT = 1 AutoReadOnly
+Int Property SECTOR_RIGHT = 2 AutoReadOnly
 
 Int Property STAGE_OPEN = 0 AutoReadOnly
 Int Property STAGE_FIGHT = 1 AutoReadOnly
@@ -397,7 +402,7 @@ EndFunction
 
 ; Farthest marker within [afMin, afMax] that is in a loaded cell of the player's worldspace
 ; and passes the roadside rules itself (only checked for markers that would become the best).
-ObjectReference Function PickSpot(Actor player, Float afMin, Float afMax)
+ObjectReference Function PickSpot(Actor player, Float afMin, Float afMax, Int aiSector = -1)
 	ObjectReference best = None
 	Float bestDist = 0.0
 	Int i = 0
@@ -405,7 +410,7 @@ ObjectReference Function PickSpot(Actor player, Float afMin, Float afMax)
 		ObjectReference c = crumbs[i]
 		If c && c.GetWorldSpace() == player.GetWorldSpace()
 			Float d = c.GetDistance(player)
-			If d >= afMin && d <= afMax && d > bestDist
+			If d >= afMin && d <= afMax && d > bestDist && InSector(aiSector, player.GetHeadingAngle(c))
 				Cell crumbCell = c.GetParentCell()
 				If crumbCell && crumbCell.IsAttached()
 					String why = WhyNotSpot(c)
@@ -471,11 +476,20 @@ Function TryStart(Actor player, Float now)
 	If kind == ENC_DESERTERS || kind == ENC_COURIER
 		; These call out and wait, so they start closer.
 		spot = PickSpot(player, RWD_CallMinDist.GetValue(), RWD_CallMaxDist.GetValue())
+	ElseIf kind == ENC_AMBUSH
+		Int sector = Utility.RandomInt(0, 2)
+		spot = PickSpot(player, RWD_SpawnMinDist.GetValue(), RWD_SpawnMaxDist.GetValue(), sector)
+		Int fallback = 0
+		If !spot
+			spot = PickSpot(player, RWD_SpawnMinDist.GetValue(), RWD_SpawnMaxDist.GetValue())
+			fallback = 1
+		EndIf
+		DebugLog("ambush sector " + sector + " (0 behind, 1 left, 2 right), fallback=" + fallback)
 	Else
 		spot = PickSpot(player, RWD_SpawnMinDist.GetValue(), RWD_SpawnMaxDist.GetValue())
 	EndIf
 	If !spot
-		DebugLog("check rejected: no marker behind you in range yet (keep moving)")
+		DebugLog("check rejected: no marker in range yet (keep moving)")
 		Return ; a forced encounter stays queued until there is a spot
 	EndIf
 	RWD_ForceNext.SetValueInt(0)
@@ -877,6 +891,10 @@ String Function DirectionWord(Actor player, ObjectReference akOther)
 		Return "off to your left"
 	EndIf
 	Return "back the way you came"
+EndFunction
+
+Bool Function InSector(Int aiSector, Float afHeadingAngle)
+	Return aiSector < 0 || (aiSector == SECTOR_BEHIND && (afHeadingAngle > 135.0 || afHeadingAngle < -135.0)) || (aiSector == SECTOR_LEFT && afHeadingAngle >= -135.0 && afHeadingAngle < -45.0) || (aiSector == SECTOR_RIGHT && afHeadingAngle > 45.0 && afHeadingAngle <= 135.0)
 EndFunction
 
 Message Function ActiveQuestLine()
