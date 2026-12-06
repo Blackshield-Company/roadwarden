@@ -24,3 +24,6 @@ Bool Function UpdateCurrentInstanceGlobal(GlobalVariable aUpdateGlobal) native
 Bool Function SetStage(Int aiStage)
 	Return SetCurrentStageID(aiStage)
 EndFunction
+
+Event OnStop()
+EndEvent

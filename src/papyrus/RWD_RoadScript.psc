@@ -166,6 +166,7 @@ Bool courierWalking = False
 Float courierLeftAt = 0.0
 ObjectReference walkTarget ; where a helped courier walks to (an XMarker placed by script)
 ObjectReference sideSpot ; an XMarker placed by script for the validated side point
+Actor sideProbe ; temporary validation actor; cleaned up if the quest stops mid-wait
 
 Event OnInit()
 	crumbs = new ObjectReference[8]
@@ -173,6 +174,11 @@ Event OnInit()
 	CacheDlcLocations()
 	Announce("started")
 	RegisterForSingleUpdate(15.0)
+EndEvent
+
+Event OnStop()
+	ReleaseSideProbe()
+	ReleaseSideSpot()
 EndEvent
 
 ; Startup/load heartbeat so players (and bug reports) can tell the controller is running.
@@ -475,7 +481,6 @@ ObjectReference Function PickSideSpot(Actor player)
 	Bool loaded = False
 	Bool los = False
 	String why = ""
-	Actor probe = None
 	While tries < SIDE_TRIES
 		tries += 1
 		sector = Utility.RandomInt(0, 2)
@@ -499,38 +504,42 @@ ObjectReference Function PickSideSpot(Actor player)
 		If why != ""
 			DebugLog("side pre-filter rejected: sector=" + sector + " try=" + tries + " reason=" + why)
 		Else
-			probe = player.PlaceActorAtMe(Highwaymen[0], LevelMod())
-			If !probe
+			; Lift the marker, then spawn the probe there so it never appears on the player.
+			sideSpot.SetPosition(x, y, z)
+			sideProbe = sideSpot.PlaceActorAtMe(Highwaymen[0], LevelMod())
+			If !sideProbe
 				DebugLog("side probe creation failed: sector=" + sector + " try=" + tries)
 			Else
-				probe.SetPosition(x, y, z)
-				probe.SetAlpha(0.0)
+				NeutralizeProbe(sideProbe)
 				Utility.Wait(SIDE_SETTLE)
-				z1 = probe.GetPositionZ()
+				If SideWaitAborted("after settle")
+					Return None
+				EndIf
+				z1 = sideProbe.GetPositionZ()
 				Utility.Wait(SIDE_REST_WAIT)
-				z2 = probe.GetPositionZ()
+				If SideWaitAborted("after rest")
+					Return None
+				EndIf
+				z2 = sideProbe.GetPositionZ()
 				rest = Math.abs(z2 - z1)
 				dz = z2 - player.GetPositionZ()
-				driftX = probe.GetPositionX() - x
-				driftY = probe.GetPositionY() - y
+				driftX = sideProbe.GetPositionX() - x
+				driftY = sideProbe.GetPositionY() - y
 				drift = Math.sqrt(driftX * driftX + driftY * driftY)
-				loaded = probe.Is3DLoaded() && !probe.IsDisabled() && !probe.IsDead()
-				los = probe.HasLOS(player)
+				loaded = sideProbe.Is3DLoaded() && !sideProbe.IsDisabled() && !sideProbe.IsDead()
+				los = sideProbe.HasLOS(player)
 				If player.IsInCombat() || !IsRoadside(player)
 					DebugLog("side spawn aborted after probe waits: sector=" + sector + " try=" + tries)
-					RemoveActor(probe)
-					probe = None
+					ReleaseSideProbe()
 					ReleaseSideSpot()
 					Return None
 				EndIf
 				If !SideProbeOk(dz, drift, loaded, los, rest)
 					DebugLog("side probe rejected: dz=" + dz + " drift=" + drift + " rest=" + rest + " loaded=" + loaded + " los=" + los + " sector=" + sector + " try=" + tries)
-					RemoveActor(probe)
-					probe = None
+					ReleaseSideProbe()
 				Else
-					sideSpot.SetPosition(probe.GetPositionX(), probe.GetPositionY(), z2 + 5.0)
-					RemoveActor(probe)
-					probe = None
+					sideSpot.SetPosition(sideProbe.GetPositionX(), sideProbe.GetPositionY(), z2 + 5.0)
+					ReleaseSideProbe()
 					why = WhyNotSpot(sideSpot)
 					If why != ""
 						DebugLog("side final gate rejected: sector=" + sector + " try=" + tries + " reason=" + why)
@@ -544,6 +553,34 @@ ObjectReference Function PickSideSpot(Actor player)
 	EndWhile
 	ReleaseSideSpot()
 	Return None
+EndFunction
+
+Function NeutralizeProbe(Actor akProbe)
+	If !akProbe
+		Return
+	EndIf
+	akProbe.SetAlpha(0.0)
+	akProbe.SetGhost(True)
+	akProbe.StopCombat()
+	akProbe.SetActorValue("Aggression", 0.0)
+EndFunction
+
+; True when the quest is stopping mid-wait; the probe and marker are already released.
+Bool Function SideWaitAborted(String asWhen)
+	If IsRunning() && !IsStopping()
+		Return False
+	EndIf
+	DebugLog("side spawn aborted, quest stopping (" + asWhen + ")")
+	ReleaseSideProbe()
+	ReleaseSideSpot()
+	Return True
+EndFunction
+
+Function ReleaseSideProbe()
+	If sideProbe
+		RemoveActor(sideProbe)
+		sideProbe = None
+	EndIf
 EndFunction
 
 Function ReleaseSideSpot()
@@ -1235,5 +1272,6 @@ Function EndEncounter()
 	courierHelped = False
 	courierWalking = False
 	anchor = None
+	ReleaseSideProbe()
 	ReleaseSideSpot()
 EndFunction

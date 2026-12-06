@@ -37,3 +37,4 @@ Function RestoreActorValue(String asValueName, Float afAmount) native
 Int Function GetSitState() native
 Actor Function GetCombatTarget() native
 Bool Function IsHostileToActor(Actor akActor) native
+Function SetGhost(Bool abIsGhost = True) native

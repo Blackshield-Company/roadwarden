@@ -52,7 +52,7 @@ How many attackers depends on your level: 2 below level 12, 3 from 12, and 4 fro
 Each try rolls behind, left or right uniformly, adds up to plus/minus 30 degrees of jitter around that sector's center, and picks the usual 1500-to-3500-unit spawn distance. There are at most 4 tries. A candidate is used only after all of these **real checks** pass:
 
 1. **Location and town rules:** the same `WhyNotSpot` check as every walked-through marker runs before a probe is created and again on the final measured point.
-2. **Height and rest:** a temporary probe NPC is placed 100 units above the candidate. After a 0.5-second settle and a further 0.2-second sample, its height relative to you must be in the -250/+250-unit window, and its vertical movement between the two samples must be at most 8 units. A probe still falling by more than 8 units between those samples fails.
+2. **Height and rest:** the candidate marker is lifted 100 units and the probe is spawned there (never on the player), then made invisible and neutralized so it cannot flash or start combat. After a 0.5-second settle and a further 0.2-second sample, its height relative to you must be in the -250/+250-unit window, and its vertical movement between the two samples must be at most 8 units. A probe still falling by more than 8 units between those samples fails.
 3. **Line of sight:** `probe.HasLOS(player)` must be clear. This is a real engine ray from the probe NPC to you. The player's own `HasLOS` is clipped to the camera and is not used.
 4. **Loaded and not pushed away:** the probe's 3D must be loaded, it must be enabled and alive, and its horizontal drift from the intended point must be no more than 150 units.
 

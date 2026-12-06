@@ -241,9 +241,73 @@ def main():
     require(len(why_positions) >= 2, "PickSideSpot lacks pre-filter and final-gate WhyNotSpot calls")
     first_probe = side_body.index("PlaceActorAtMe(")
     require(why_positions[0] < first_probe, "the first probe precedes the WhyNotSpot pre-filter")
+    require(
+        "player.PlaceActorAtMe" not in side_body,
+        "the probe must not be placed on the player",
+    )
+    require(
+        "sideSpot.PlaceActorAtMe" in side_body,
+        "the probe must be placed at the candidate marker",
+    )
+    require(
+        side_body.rfind("sideSpot.SetPosition(", 0, first_probe)
+        > why_positions[0],
+        "the candidate marker must be moved to the lifted point before PlaceActorAtMe",
+    )
+    require("SetPosition" not in side_body[first_probe:side_body.index("NeutralizeProbe(")],
+            "the probe must not be jumped with SetPosition after it is placed")
+    require(
+        "NeutralizeProbe(sideProbe)" in side_body,
+        "the probe must be neutralized immediately after it is placed",
+    )
+    require(
+        side_body.index("sideSpot.PlaceActorAtMe")
+        < side_body.index("NeutralizeProbe(sideProbe)")
+        < side_body.index("Utility.Wait("),
+        "NeutralizeProbe must run after placement and before the first wait",
+    )
+    _, neutralize_body = extract_function(source, "NeutralizeProbe")
+    for call, label in (
+        ('SetAlpha(0.0)', "SetAlpha(0.0)"),
+        ("SetGhost(True)", "SetGhost(True)"),
+        ("StopCombat()", "StopCombat()"),
+        ('SetActorValue("Aggression", 0.0)', 'SetActorValue("Aggression", 0.0)'),
+    ):
+        require(call in neutralize_body, f"NeutralizeProbe must call {label}")
+    require(
+        neutralize_body.index("SetAlpha(0.0)")
+        < neutralize_body.index("SetGhost(True)")
+        < neutralize_body.index("StopCombat()")
+        < neutralize_body.index('SetActorValue("Aggression", 0.0)'),
+        "NeutralizeProbe must hide, ghost, stop combat, then zero aggression",
+    )
+    wait_starts = [m.start() for m in re.finditer(r"Utility\.Wait\(", side_body)]
+    require(len(wait_starts) == 2, "PickSideSpot must wait once to settle and once to confirm rest")
+    abort_fn = "SideWaitAborted("
+    require(
+        side_body.index(abort_fn, wait_starts[0]) < wait_starts[1]
+        and abort_fn in side_body[wait_starts[1]:],
+        "each probe wait must be followed by a SideWaitAborted check",
+    )
+    _, wait_abort_body = extract_function(source, "SideWaitAborted")
+    require(
+        "IsRunning()" in wait_abort_body and "IsStopping()" in wait_abort_body,
+        "SideWaitAborted must test whether the quest is still running",
+    )
+    require(
+        "ReleaseSideProbe()" in wait_abort_body and "ReleaseSideSpot()" in wait_abort_body,
+        "SideWaitAborted must delete the probe and marker if the quest stopped mid-wait",
+    )
+    onstop = re.search(r"(?ms)^Event OnStop\(\)[ \t]*\n(.*?)\nEndEvent[ \t]*$", source)
+    require(onstop, "missing Event OnStop")
+    onstop_body = onstop.group(1)
+    require(
+        "ReleaseSideProbe()" in onstop_body and "ReleaseSideSpot()" in onstop_body,
+        "OnStop must delete a mid-wait probe and its marker",
+    )
     final_why = why_positions[-1]
     final_set = side_body.rfind("sideSpot.SetPosition(")
-    last_remove = side_body.rfind("RemoveActor(probe)")
+    last_remove = side_body.rfind("ReleaseSideProbe()")
     require(final_set >= 0 and last_remove >= 0, "final gate lacks SetPosition or probe removal")
     require(
         final_set < last_remove < final_why,
@@ -253,10 +317,10 @@ def main():
         side_body.index("SideProbeOk(") < final_why,
         "SideProbeOk must run before the final-gate WhyNotSpot",
     )
-    require("probe.HasLOS(player)" in side_body, "the probe actor must perform the LOS ray")
+    require("sideProbe.HasLOS(player)" in side_body, "the probe actor must perform the LOS ray")
     require("player.HasLOS" not in side_body, "PickSideSpot must not use camera-clipped player LOS")
     require(
-        side_body.count("RemoveActor(probe)") >= 3,
+        side_body.count("ReleaseSideProbe()") >= 3,
         "abort, probe rejection and final gate must all remove the probe",
     )
     require(
@@ -271,12 +335,18 @@ def main():
     abort = "If player.IsInCombat() || !IsRoadside(player)"
     require(abort in side_body, "PickSideSpot lacks the combat/roadside abort")
     abort_pos = side_body.index(abort)
-    abort_remove = side_body.index("RemoveActor(probe)", abort_pos)
+    abort_remove = side_body.index("ReleaseSideProbe()", abort_pos)
     abort_release = side_body.index("ReleaseSideSpot()", abort_pos)
     abort_return = side_body.index("Return None", abort_pos)
     require(
         abort_remove < abort_release < abort_return,
         "the combat/roadside abort must remove its probe and release the marker before returning",
+    )
+    # Drift is still measured from the intended XY (x, y), the same point the marker was moved to.
+    require(
+        "driftX = sideProbe.GetPositionX() - x" in side_body
+        and "driftY = sideProbe.GetPositionY() - y" in side_body,
+        "drift must be measured from the intended placement point (x, y)",
     )
     print("PASS: PickSideSpot enforces probe ordering, final gate, cleanup and abort checks")
 
@@ -349,8 +419,14 @@ def main():
         "EndEncounter must call ReleaseSideSpot exactly once",
     )
     require(
-        end_encounter_body.index("anchor = None") < end_encounter_body.index("ReleaseSideSpot()"),
-        "EndEncounter must clear anchor before releasing the temporary side marker",
+        end_encounter_body.count("ReleaseSideProbe()") == 1,
+        "EndEncounter must also release a leftover probe",
+    )
+    require(
+        end_encounter_body.index("anchor = None")
+        < end_encounter_body.index("ReleaseSideProbe()")
+        < end_encounter_body.index("ReleaseSideSpot()"),
+        "EndEncounter must clear anchor, then any leftover probe, then the temporary side marker",
     )
     print("PASS: ClearActors preserves fresh side markers and EndEncounter releases them")
 
